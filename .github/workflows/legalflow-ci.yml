@@ -1,0 +1,54 @@
+name: LegalFlow CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: legalflow_test
+          POSTGRES_USER: legalflow
+          POSTGRES_PASSWORD: legalflow_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U legalflow -d legalflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      LEGALFLOW_DB_USERNAME: legalflow
+      LEGALFLOW_DB_PASSWORD: legalflow_ci_password
+      LEGALFLOW_TEST_DB_URL: jdbc:postgresql://localhost:5432/legalflow_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Run tests
+        run: ./mvnw -B test
