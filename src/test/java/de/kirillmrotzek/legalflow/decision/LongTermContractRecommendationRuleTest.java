@@ -68,7 +68,7 @@ public class LongTermContractRecommendationRuleTest {
     }
 
     @Test
-    void evaluate_shouldReturnEmpty_whenLongTermContractDoesNotExist(){
+    void evaluate_shouldReturnEmpty_whenLongTermContractDoesNotExist() {
 
         RiskFactor factor = new RiskFactor(
                 RiskFactorCode.UNLIMITED_LIABILITY,

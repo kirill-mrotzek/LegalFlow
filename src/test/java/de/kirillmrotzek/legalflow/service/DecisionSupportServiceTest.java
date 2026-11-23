@@ -1,6 +1,12 @@
 package de.kirillmrotzek.legalflow.service;
 
-import de.kirillmrotzek.legalflow.decision.*;
+import de.kirillmrotzek.legalflow.decision.AutoRenewalRecommendationRule;
+import de.kirillmrotzek.legalflow.decision.DecisionSupport;
+import de.kirillmrotzek.legalflow.decision.ForeignGoverningLawRecommendationRule;
+import de.kirillmrotzek.legalflow.decision.HighContractValueRecommendationRule;
+import de.kirillmrotzek.legalflow.decision.LongTermContractRecommendationRule;
+import de.kirillmrotzek.legalflow.decision.RecommendationRule;
+import de.kirillmrotzek.legalflow.decision.UnlimitedLiabilityRecommendationRule;
 import de.kirillmrotzek.legalflow.enums.ApprovalRole;
 import de.kirillmrotzek.legalflow.enums.DecisionPriority;
 import de.kirillmrotzek.legalflow.enums.RiskFactorCode;
@@ -67,7 +73,7 @@ class DecisionSupportServiceTest {
     }
 
     @Test
-    void shouldGenerateFallbackDecisionSupport_whenNoRecommendationRulesTriggered(){
+    void shouldGenerateFallbackDecisionSupport_whenNoRecommendationRulesTriggered() {
 
         RiskAssessment assessment = new RiskAssessment(
                 10,
@@ -235,29 +241,29 @@ class DecisionSupportServiceTest {
         );
 
         assertEquals(
-                "Legal review required; " +
-                        "Finance review required; " +
-                        "Legal review required; " +
-                        "Legal review required; " +
-                        "Legal review required",
+                "Legal review required; "
+                        + "Finance review required; "
+                        + "Legal review required; "
+                        + "Legal review required; "
+                        + "Legal review required",
                 decisionSupport.getRecommendation()
         );
 
         assertEquals(
-                "Contract contains unlimited liability; " +
-                        "Contract value exceeds € 100.000; " +
-                        "Long term Contract; " +
-                        "Contract is governed by non-EU law; " +
-                        "Contract contains auto renewal",
+                "Contract contains unlimited liability; "
+                        + "Contract value exceeds € 100.000; "
+                        + "Long term Contract; "
+                        + "Contract is governed by non-EU law; "
+                        + "Contract contains auto renewal",
                 decisionSupport.getRationale()
         );
 
         assertEquals(
-                "Assign contract to Legal for review; " +
-                        "Route contract for Legal, Finance, Management approval; " +
-                        "Review contract termination and exit provisions; " +
-                        "Review applicable foreign law and jurisdiction provisions; " +
-                        "Review notice period and renewal conditions",
+                "Assign contract to Legal for review; "
+                        + "Route contract for Legal, Finance, Management approval; "
+                        + "Review contract termination and exit provisions; "
+                        + "Review applicable foreign law and jurisdiction provisions; "
+                        + "Review notice period and renewal conditions",
                 decisionSupport.getNextAction()
         );
     }

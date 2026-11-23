@@ -16,7 +16,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @Tag(
         name = "Review Workflow",
@@ -34,8 +39,8 @@ public class ReviewController {
     @Operation(
             summary = "Change contract review status",
             description =
-                    "Changes the review workflow status of a contract. " +
-                            "The requested transition must be allowed by the review workflow rules.",
+                    "Changes the review workflow status of a contract. "
+                            + "The requested transition must be allowed by the review workflow rules.",
             responses = {
                     @ApiResponse(
                             responseCode = "200",
@@ -86,8 +91,8 @@ public class ReviewController {
     @Operation(
             summary = "Start contract review",
             description =
-                    "Starts the legal review of a contract. " +
-                            "The review must currently be in PENDING status.",
+                    "Starts the legal review of a contract. "
+                            + "The review must currently be in PENDING status.",
             responses = {
                     @ApiResponse(
                             responseCode = "200",
@@ -131,8 +136,8 @@ public class ReviewController {
     @Operation(
             summary = "Approve contract review",
             description =
-                    "Approves the legal review of a contract. " +
-                            "The review must currently be in IN_REVIEW status.",
+                    "Approves the legal review of a contract. "
+                            + "The review must currently be in IN_REVIEW status.",
             responses = {
                     @ApiResponse(
                             responseCode = "200",
@@ -176,8 +181,8 @@ public class ReviewController {
     @Operation(
             summary = "Reject contract review",
             description =
-                    "Rejects the legal review of a contract. " +
-                            "The review must currently be in IN_REVIEW status.",
+                    "Rejects the legal review of a contract. "
+                            + "The review must currently be in IN_REVIEW status.",
             responses = {
                     @ApiResponse(
                             responseCode = "200",

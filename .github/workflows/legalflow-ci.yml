@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Build and Test
+  quality-gate:
+    name: Build, Test, Quality and Package
     runs-on: ubuntu-latest
 
     services:
@@ -50,5 +50,14 @@ jobs:
       - name: Make Maven Wrapper executable
         run: chmod +x ./mvnw
 
-      - name: Run tests
+      - name: 1. Build
+        run: ./mvnw -B -DskipTests compile
+
+      - name: 2. Tests
         run: ./mvnw -B test
+
+      - name: 3. Checkstyle Quality Gate
+        run: ./mvnw -B checkstyle:check
+
+      - name: 4. Package
+        run: ./mvnw -B package -DskipTests

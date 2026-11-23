@@ -39,9 +39,10 @@ public class DecisionSupportController {
     @GetMapping("/{id}/decision-support")
     @Operation(
             summary = "Get decision support",
-            description = "Returns decision support for the contract, " +
-                    "including the recommendation, rationale, required approvals, " +
-                    "priority, and next action.",
+            description =
+                    "Returns decision support for the contract, "
+                            + "including the recommendation, rationale, required approvals, "
+                            + "priority, and next action.",
             responses = {
                     @ApiResponse(
                             responseCode = "200",

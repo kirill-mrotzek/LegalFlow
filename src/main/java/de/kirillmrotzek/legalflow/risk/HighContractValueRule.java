@@ -19,9 +19,9 @@ public class HighContractValueRule implements RiskRule {
     @Override
     public Optional<RiskFactor> evaluate(Contract contract) {
 
-        if (contract.getContractValue() != null &&
-                contract.getContractValue()
-                        .compareTo(properties.getHighContractValue().getThreshold()) > 0) {
+        if (contract.getContractValue() != null
+                && contract.getContractValue()
+                .compareTo(properties.getHighContractValue().getThreshold()) > 0) {
 
             NumberFormat numberFormat =
                     NumberFormat.getNumberInstance(Locale.GERMANY);

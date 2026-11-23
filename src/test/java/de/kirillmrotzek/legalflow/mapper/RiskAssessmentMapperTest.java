@@ -1,12 +1,8 @@
 package de.kirillmrotzek.legalflow.mapper;
 
-import de.kirillmrotzek.legalflow.dto.RiskAssessmentResponse;
 import de.kirillmrotzek.legalflow.dto.RiskFactorResponse;
 import de.kirillmrotzek.legalflow.enums.RiskFactorCode;
-import de.kirillmrotzek.legalflow.enums.RiskLevel;
-import de.kirillmrotzek.legalflow.risk.RiskAssessment;
 import de.kirillmrotzek.legalflow.risk.RiskFactor;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

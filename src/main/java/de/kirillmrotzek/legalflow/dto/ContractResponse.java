@@ -1,6 +1,10 @@
 package de.kirillmrotzek.legalflow.dto;
 
-import de.kirillmrotzek.legalflow.enums.*;
+import de.kirillmrotzek.legalflow.enums.ContractStatus;
+import de.kirillmrotzek.legalflow.enums.ContractType;
+import de.kirillmrotzek.legalflow.enums.ReviewStatus;
+import de.kirillmrotzek.legalflow.enums.ReviewType;
+import de.kirillmrotzek.legalflow.enums.RiskLevel;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -8,7 +12,7 @@ import java.time.LocalDate;
 
 @Data
 public class ContractResponse {
-    private Long  id;
+    private Long id;
     private String title;
     private String contractNumber;
     private String counterparty;

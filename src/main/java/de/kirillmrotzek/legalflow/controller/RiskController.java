@@ -36,8 +36,9 @@ public class RiskController {
     @GetMapping("/{id}/risk-assessment")
     @Operation(
             summary = "Get contract risk assessment",
-            description = "Returns the risk assessment of a contract, " +
-                    "including its risk score, risk level, and contributing risk factors.",
+            description =
+                    "Returns the risk assessment of a contract, "
+                            + "including its risk score, risk level, and contributing risk factors.",
             responses = {
                     @ApiResponse(
                             responseCode = "200",

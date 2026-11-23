@@ -1,5 +1,6 @@
 package de.kirillmrotzek.legalflow.service;
 
+import de.kirillmrotzek.legalflow.enums.ContractStatus;
 import de.kirillmrotzek.legalflow.model.Contract;
 import de.kirillmrotzek.legalflow.repository.ContractRepository;
 import org.junit.jupiter.api.Test;
@@ -11,8 +12,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UpcomingDeadlineServiceTest {
@@ -32,7 +38,7 @@ class UpcomingDeadlineServiceTest {
         Contract contract = new Contract();
 
         when(contractRepository.findByContractStatusAndEndDateBetween(
-                de.kirillmrotzek.legalflow.enums.ContractStatus.ACTIVE,
+                ContractStatus.ACTIVE,
                 today,
                 deadline
         )).thenReturn(List.of(contract));
@@ -44,7 +50,7 @@ class UpcomingDeadlineServiceTest {
         assertSame(contract, result.get(0));
 
         verify(contractRepository).findByContractStatusAndEndDateBetween(
-                de.kirillmrotzek.legalflow.enums.ContractStatus.ACTIVE,
+                ContractStatus.ACTIVE,
                 today,
                 deadline
         );
@@ -56,7 +62,7 @@ class UpcomingDeadlineServiceTest {
         LocalDate today = LocalDate.now();
 
         when(contractRepository.findByContractStatusAndEndDateBetween(
-                de.kirillmrotzek.legalflow.enums.ContractStatus.ACTIVE,
+                ContractStatus.ACTIVE,
                 today,
                 today
         )).thenReturn(List.of());
@@ -67,7 +73,7 @@ class UpcomingDeadlineServiceTest {
         assertTrue(result.isEmpty());
 
         verify(contractRepository).findByContractStatusAndEndDateBetween(
-                de.kirillmrotzek.legalflow.enums.ContractStatus.ACTIVE,
+                ContractStatus.ACTIVE,
                 today,
                 today
         );

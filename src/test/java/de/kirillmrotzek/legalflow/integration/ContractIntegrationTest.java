@@ -1,6 +1,10 @@
 package de.kirillmrotzek.legalflow.integration;
 
-import de.kirillmrotzek.legalflow.enums.*;
+import de.kirillmrotzek.legalflow.enums.ContractStatus;
+import de.kirillmrotzek.legalflow.enums.ContractType;
+import de.kirillmrotzek.legalflow.enums.ReviewStatus;
+import de.kirillmrotzek.legalflow.enums.ReviewType;
+import de.kirillmrotzek.legalflow.enums.RiskLevel;
 import de.kirillmrotzek.legalflow.model.Contract;
 import de.kirillmrotzek.legalflow.repository.ContractRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,11 +14,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -23,14 +31,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
-import org.springframework.web.context.WebApplicationContext;
-
-import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.hasItems;
-
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -898,9 +901,9 @@ class ContractIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message")
-                        .value("Contract with id " +
-                                location.substring(location.lastIndexOf("/") + 1) +
-                                " not found"));
+                        .value("Contract with id "
+                                + location.substring(location.lastIndexOf("/") + 1)
+                                + " not found"));
     }
 
     @Test
@@ -1209,11 +1212,11 @@ class ContractIntegrationTest extends IntegrationTestBase {
                         get(location + "/decision-support")
                 )
                 .andExpect(jsonPath("$.recommendation")
-                        .value("Legal review required; " +
-                                "Legal review required; " +
-                                "Finance review required; " +
-                                "Legal review required; " +
-                                "Legal review required"))
+                        .value("Legal review required; "
+                                + "Legal review required; "
+                                + "Finance review required; "
+                                + "Legal review required; "
+                                + "Legal review required"))
                 .andExpect(jsonPath("$.priority")
                         .value("HIGH"))
                 .andExpect(jsonPath("$.requiredApprovals[0]")
@@ -1223,16 +1226,16 @@ class ContractIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.requiredApprovals[2]")
                         .value("MANAGEMENT"))
                 .andExpect(jsonPath("$.rationale")
-                .value("Contract contains automatic renewal; " +
-                        "Contract is governed by the law of a non-EU country; " +
-                        "Contract value exceeds € 100.000; " +
-                        "Contract term exceeds 3 years; " +
-                        "Contract contains unlimited liability"))
+                .value("Contract contains automatic renewal; "
+                        + "Contract is governed by the law of a non-EU country; "
+                        + "Contract value exceeds € 100.000; "
+                        + "Contract term exceeds 3 years; "
+                        + "Contract contains unlimited liability"))
                 .andExpect(jsonPath("$.nextAction")
-                .value("Review notice period and renewal conditions; " +
-                        "Review applicable foreign law and jurisdiction provisions; " +
-                        "Route contract for Legal, Finance, Management approval; " +
-                        "Review contract termination and exit provisions; " +
-                        "Assign contract to Legal for review"));
+                .value("Review notice period and renewal conditions; "
+                        + "Review applicable foreign law and jurisdiction provisions; "
+                        + "Route contract for Legal, Finance, Management approval; "
+                        + "Review contract termination and exit provisions; "
+                        + "Assign contract to Legal for review"));
     }
 }

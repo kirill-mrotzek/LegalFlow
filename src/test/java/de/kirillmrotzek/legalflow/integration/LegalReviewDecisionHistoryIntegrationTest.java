@@ -1,5 +1,6 @@
 package de.kirillmrotzek.legalflow.integration;
 
+import de.kirillmrotzek.legalflow.decision.LegalReviewDecision;
 import de.kirillmrotzek.legalflow.enums.ContractStatus;
 import de.kirillmrotzek.legalflow.enums.ContractType;
 import de.kirillmrotzek.legalflow.enums.ReviewStatus;
@@ -9,7 +10,6 @@ import de.kirillmrotzek.legalflow.model.Contract;
 import de.kirillmrotzek.legalflow.model.LegalReviewDecisionHistory;
 import de.kirillmrotzek.legalflow.repository.ContractRepository;
 import de.kirillmrotzek.legalflow.repository.LegalReviewDecisionHistoryRepository;
-import de.kirillmrotzek.legalflow.decision.LegalReviewDecision;
 import de.kirillmrotzek.legalflow.service.LegalReviewDecisionHistoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +21,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @SpringBootTest
 @Transactional

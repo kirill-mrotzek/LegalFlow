@@ -1,6 +1,8 @@
 package de.kirillmrotzek.legalflow.service;
 
-import de.kirillmrotzek.legalflow.decision.*;
+import de.kirillmrotzek.legalflow.decision.DecisionSupport;
+import de.kirillmrotzek.legalflow.decision.RecommendationResult;
+import de.kirillmrotzek.legalflow.decision.RecommendationRule;
 import de.kirillmrotzek.legalflow.enums.ApprovalRole;
 import de.kirillmrotzek.legalflow.enums.DecisionPriority;
 import de.kirillmrotzek.legalflow.risk.RiskAssessment;

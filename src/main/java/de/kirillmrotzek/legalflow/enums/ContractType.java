@@ -1,6 +1,6 @@
 package de.kirillmrotzek.legalflow.enums;
 
-public enum ContractType{
+public enum ContractType {
     NDA,
     SERVICE,
     PURCHASE,

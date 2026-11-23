@@ -1,7 +1,11 @@
 package de.kirillmrotzek.legalflow.integration;
 
 import de.kirillmrotzek.legalflow.dto.RiskDashboardResponse;
-import de.kirillmrotzek.legalflow.enums.*;
+import de.kirillmrotzek.legalflow.enums.ContractStatus;
+import de.kirillmrotzek.legalflow.enums.ContractType;
+import de.kirillmrotzek.legalflow.enums.ReviewStatus;
+import de.kirillmrotzek.legalflow.enums.ReviewType;
+import de.kirillmrotzek.legalflow.enums.RiskLevel;
 import de.kirillmrotzek.legalflow.model.Contract;
 import de.kirillmrotzek.legalflow.repository.ContractRenewalHistoryRepository;
 import de.kirillmrotzek.legalflow.repository.ContractRepository;

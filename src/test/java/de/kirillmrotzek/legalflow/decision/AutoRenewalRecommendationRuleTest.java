@@ -68,7 +68,7 @@ public class AutoRenewalRecommendationRuleTest {
     }
 
     @Test
-    void evaluate_shouldReturnEmpty_whenAutoRenewalDoesNotExist(){
+    void evaluate_shouldReturnEmpty_whenAutoRenewalDoesNotExist() {
 
         RiskFactor factor = new RiskFactor(
                 RiskFactorCode.UNLIMITED_LIABILITY,

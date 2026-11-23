@@ -68,7 +68,7 @@ public class ForeignGoverningLawRecommendationRuleTest {
     }
 
     @Test
-    void evaluate_shouldReturnEmpty_whenForeignGoverningLawDoesNotExist(){
+    void evaluate_shouldReturnEmpty_whenForeignGoverningLawDoesNotExist() {
 
         RiskFactor factor = new RiskFactor(
                 RiskFactorCode.UNLIMITED_LIABILITY,

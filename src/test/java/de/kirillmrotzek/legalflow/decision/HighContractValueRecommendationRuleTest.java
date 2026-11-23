@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class HighContractValueRecommendationRuleTest {
 
     @Test
-    void evaluate_shouldReturnRecommendation_whenHighContractValueExists(){
+    void evaluate_shouldReturnRecommendation_whenHighContractValueExists() {
 
         RiskFactor factor = new RiskFactor(
                 RiskFactorCode.HIGH_CONTRACT_VALUE,
@@ -72,7 +72,7 @@ public class HighContractValueRecommendationRuleTest {
     }
 
     @Test
-    void evaluate_shouldReturnEmpty_whenHighContractValueDoesNotExist(){
+    void evaluate_shouldReturnEmpty_whenHighContractValueDoesNotExist() {
 
         RiskFactor factor = new RiskFactor(
                 RiskFactorCode.UNLIMITED_LIABILITY,

@@ -6,7 +6,16 @@ import de.kirillmrotzek.legalflow.enums.RiskFactorCode;
 import de.kirillmrotzek.legalflow.enums.RiskLevel;
 import de.kirillmrotzek.legalflow.model.Contract;
 import de.kirillmrotzek.legalflow.reference.EUCountryRegistry;
-import de.kirillmrotzek.legalflow.risk.*;
+import de.kirillmrotzek.legalflow.risk.AutoRenewalRule;
+import de.kirillmrotzek.legalflow.risk.GoverningLawClassifier;
+import de.kirillmrotzek.legalflow.risk.HighContractValueRule;
+import de.kirillmrotzek.legalflow.risk.LongTermContractRule;
+import de.kirillmrotzek.legalflow.risk.RiskAssessment;
+import de.kirillmrotzek.legalflow.risk.RiskFactor;
+import de.kirillmrotzek.legalflow.risk.RiskLevelCalculator;
+import de.kirillmrotzek.legalflow.risk.RiskRule;
+import de.kirillmrotzek.legalflow.risk.UnlimitedLiabilityRule;
+import de.kirillmrotzek.legalflow.risk.ForeignGoverningRule;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -14,8 +23,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 class RiskAssessmentServiceTest {
 

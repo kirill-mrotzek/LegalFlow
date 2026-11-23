@@ -16,14 +16,14 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final Logger log =
+    private static final Logger LOG =
             LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ContractNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleContractNotFound(
             ContractNotFoundException ex) {
 
-        log.warn("Contract not found: {}", ex.getClass().getSimpleName());
+        LOG.warn("Contract not found: {}", ex.getClass().getSimpleName());
 
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
@@ -37,7 +37,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleAuthorizationDenied(
             AuthorizationDeniedException ex) {
 
-        log.warn("Access denied: {}", ex.getClass().getSimpleName());
+        LOG.warn("Access denied: {}", ex.getClass().getSimpleName());
 
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
@@ -58,7 +58,7 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .toList();
 
-        log.warn("Request validation failed. Invalid fields count: {}",
+        LOG.warn("Request validation failed. Invalid fields count: {}",
                 errors.size());
 
         return ResponseEntity
@@ -73,7 +73,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleTypeMismatch(
             MethodArgumentTypeMismatchException ex) {
 
-        log.warn("Request parameter type mismatch. Parameter: {}",
+        LOG.warn("Request parameter type mismatch. Parameter: {}",
                 ex.getName());
 
         String message = "Invalid value '" + ex.getValue()
@@ -91,7 +91,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
             IllegalArgumentException ex) {
 
-        log.warn("Invalid argument: {}", ex.getClass().getSimpleName());
+        LOG.warn("Invalid argument: {}", ex.getClass().getSimpleName());
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
@@ -105,7 +105,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidDateRange(
             InvalidDateRangeException ex) {
 
-        log.warn("Invalid date range: {}", ex.getClass().getSimpleName());
+        LOG.warn("Invalid date range: {}", ex.getClass().getSimpleName());
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
@@ -119,7 +119,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidValueRange(
             InvalidValueRangeException ex) {
 
-        log.warn("Invalid value range: {}", ex.getClass().getSimpleName());
+        LOG.warn("Invalid value range: {}", ex.getClass().getSimpleName());
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
@@ -133,7 +133,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidContractStatusTransition(
             InvalidContractStatusTransitionException ex) {
 
-        log.warn("Invalid contract status transition");
+        LOG.warn("Invalid contract status transition");
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
@@ -147,7 +147,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidReviewStatusTransition(
             InvalidReviewStatusTransitionException ex) {
 
-        log.warn("Invalid review status transition");
+        LOG.warn("Invalid review status transition");
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
@@ -161,7 +161,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnexpectedException(
             Exception ex) {
 
-        log.error("Unexpected application error", ex);
+        LOG.error("Unexpected application error", ex);
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)

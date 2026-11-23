@@ -46,7 +46,7 @@ class DecisionSupportTest {
     }
 
     @Test
-    void shouldProtectRequiredApprovalsFromExternalModification(){
+    void shouldProtectRequiredApprovalsFromExternalModification() {
 
         List<ApprovalRole> approvals = new ArrayList<>();
         approvals.add(ApprovalRole.LEGAL);
@@ -68,7 +68,7 @@ class DecisionSupportTest {
     }
 
     @Test
-    void shouldReturnUnmodifiableRequiredApprovals(){
+    void shouldReturnUnmodifiableRequiredApprovals() {
 
         List<ApprovalRole> approvals = new ArrayList<>();
         approvals.add(ApprovalRole.LEGAL);
@@ -85,7 +85,5 @@ class DecisionSupportTest {
                 UnsupportedOperationException.class,
                 () -> decisionSupport.getRequiredApprovals().add(ApprovalRole.FINANCE)
         );
-
-
     }
 }
