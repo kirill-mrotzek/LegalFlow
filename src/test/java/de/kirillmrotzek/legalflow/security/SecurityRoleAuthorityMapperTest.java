@@ -78,4 +78,28 @@ class SecurityRoleAuthorityMapperTest {
                         SecurityAuthority.REVIEW_STATUS_CHANGE.name()
                 );
     }
+
+    @Test
+    void powerAutomateRole_shouldHaveOnlyIntegrationAuthorities() {
+
+        Set<String> authorities =
+                SecurityRoleAuthorityMapper.authoritiesFor(
+                        SecurityRole.POWER_AUTOMATE
+                );
+
+        assertThat(authorities)
+                .containsExactlyInAnyOrder(
+                        SecurityAuthority.CONTRACT_READ.name(),
+                        SecurityAuthority.CONTRACT_CREATE.name(),
+                        SecurityAuthority.REVIEW_START.name()
+                )
+                .doesNotContain(
+                        SecurityAuthority.APPROVAL_ACCEPT.name(),
+                        SecurityAuthority.REVIEW_APPROVE.name(),
+                        SecurityAuthority.REVIEW_REJECT.name(),
+                        SecurityAuthority.FINANCIAL_APPROVE.name(),
+                        SecurityAuthority.MANAGEMENT_APPROVE.name(),
+                        SecurityAuthority.COMPLIANCE_REVIEW.name()
+                );
+    }
 }

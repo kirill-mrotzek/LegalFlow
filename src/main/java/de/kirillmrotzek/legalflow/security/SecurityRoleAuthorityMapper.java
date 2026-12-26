@@ -51,7 +51,8 @@ public final class SecurityRoleAuthorityMapper {
 
             case POWER_AUTOMATE -> Set.of(
                     SecurityAuthority.CONTRACT_READ.name(),
-                    SecurityAuthority.CONTRACT_CREATE.name()
+                    SecurityAuthority.CONTRACT_CREATE.name(),
+                    SecurityAuthority.REVIEW_START.name()
             );
         };
     }
