@@ -35,6 +35,7 @@ jobs:
       LEGALFLOW_DB_USERNAME: legalflow
       LEGALFLOW_DB_PASSWORD: legalflow_ci_password
       LEGALFLOW_TEST_DB_URL: jdbc:postgresql://localhost:5432/legalflow_test
+      LEGALFLOW_POWER_AUTOMATE_PASSWORD: legalflow_ci_test_password
 
     steps:
       - name: Checkout repository

@@ -1,6 +1,11 @@
 package de.kirillmrotzek.legalflow.model;
 
-import de.kirillmrotzek.legalflow.enums.*;
+import de.kirillmrotzek.legalflow.enums.ContractStatus;
+import de.kirillmrotzek.legalflow.enums.ContractType;
+import de.kirillmrotzek.legalflow.enums.IdentityProvider;
+import de.kirillmrotzek.legalflow.enums.ReviewStatus;
+import de.kirillmrotzek.legalflow.enums.ReviewType;
+import de.kirillmrotzek.legalflow.enums.RiskLevel;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

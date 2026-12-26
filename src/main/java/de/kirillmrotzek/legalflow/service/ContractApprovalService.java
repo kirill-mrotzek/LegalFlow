@@ -403,9 +403,12 @@ public class ContractApprovalService {
     ) {
 
         SecurityAuthority requiredAuthority = switch (approvalRole) {
-            case LEGAL -> rejection
-                    ? SecurityAuthority.REVIEW_REJECT
-                    : SecurityAuthority.REVIEW_APPROVE;
+            case LEGAL -> {
+                if (rejection) {
+                    yield SecurityAuthority.REVIEW_REJECT;
+                }
+                yield SecurityAuthority.REVIEW_APPROVE;
+            }
 
             case FINANCE -> SecurityAuthority.FINANCIAL_APPROVE;
             case COMPLIANCE -> SecurityAuthority.COMPLIANCE_REVIEW;

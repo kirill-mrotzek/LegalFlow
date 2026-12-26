@@ -1,7 +1,11 @@
 package de.kirillmrotzek.legalflow.service;
 
 import de.kirillmrotzek.legalflow.decision.DecisionSupport;
-import de.kirillmrotzek.legalflow.enums.*;
+import de.kirillmrotzek.legalflow.enums.ApprovalHistoryAction;
+import de.kirillmrotzek.legalflow.enums.ApprovalRole;
+import de.kirillmrotzek.legalflow.enums.ApprovalStatus;
+import de.kirillmrotzek.legalflow.enums.IdentityProvider;
+import de.kirillmrotzek.legalflow.enums.ReviewStatus;
 import de.kirillmrotzek.legalflow.model.ApprovalAssignment;
 import de.kirillmrotzek.legalflow.model.ApprovalHistory;
 import de.kirillmrotzek.legalflow.model.ApprovalRecipient;
@@ -28,7 +32,12 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ApprovalWorkflowServiceTest {

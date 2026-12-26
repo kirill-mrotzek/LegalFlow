@@ -1,6 +1,5 @@
 package de.kirillmrotzek.legalflow.service;
 
-import de.kirillmrotzek.legalflow.enums.ApprovalHistoryAction;
 import de.kirillmrotzek.legalflow.enums.ApprovalRole;
 import de.kirillmrotzek.legalflow.enums.ApprovalStatus;
 import de.kirillmrotzek.legalflow.enums.IdentityProvider;

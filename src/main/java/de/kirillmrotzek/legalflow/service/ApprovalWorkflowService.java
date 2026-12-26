@@ -115,11 +115,11 @@ public class ApprovalWorkflowService {
 
             boolean firstStage = (i == 0);
 
-            approval.setStatus(
-                    firstStage
-                            ? ApprovalStatus.PENDING
-                            : ApprovalStatus.WAITING
-            );
+            if (firstStage) {
+                approval.setStatus(ApprovalStatus.PENDING);
+            } else {
+                approval.setStatus(ApprovalStatus.WAITING);
+            }
 
             if (firstStage) {
                 approval.setRequestSentAt(now);
@@ -127,8 +127,8 @@ public class ApprovalWorkflowService {
 
             approval = contractApprovalRepository.save(approval);
 
-            for (ApprovalAssignment assignment :
-                    assignmentsByRole.get(role)) {
+            for (ApprovalAssignment assignment
+                    : assignmentsByRole.get(role)) {
 
                 ApprovalRecipient recipient = new ApprovalRecipient();
                 recipient.setApproval(approval);
