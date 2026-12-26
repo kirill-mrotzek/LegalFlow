@@ -25,7 +25,7 @@ public class ReviewWorkflowService {
             Long contractId,
             ReviewStatus targetStatus) {
 
-        Contract contract = contractRepository.findById(contractId)
+        Contract contract = contractRepository.findByIdWithLock(contractId)
                 .orElseThrow(() -> new ContractNotFoundException(contractId));
 
         ReviewStatus currentStatus = contract.getReviewStatus();

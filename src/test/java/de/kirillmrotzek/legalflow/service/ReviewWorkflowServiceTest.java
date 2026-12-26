@@ -47,7 +47,7 @@ class ReviewWorkflowServiceTest {
         contract.setId(1L);
         contract.setReviewStatus(ReviewStatus.PENDING);
 
-        when(contractRepository.findById(1L))
+        when(contractRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(contract));
 
         when(transitionValidator.isAllowed(
@@ -63,7 +63,7 @@ class ReviewWorkflowServiceTest {
         assertSame(contract, result);
         assertEquals(ReviewStatus.IN_REVIEW, result.getReviewStatus());
 
-        verify(contractRepository).findById(1L);
+        verify(contractRepository).findByIdWithLock(1L);
         verify(transitionValidator).isAllowed(
                 ReviewStatus.PENDING,
                 ReviewStatus.IN_REVIEW
@@ -86,7 +86,7 @@ class ReviewWorkflowServiceTest {
         contract.setId(1L);
         contract.setReviewStatus(ReviewStatus.APPROVED);
 
-        when(contractRepository.findById(1L))
+        when(contractRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(contract));
 
         when(transitionValidator.isAllowed(
@@ -111,7 +111,7 @@ class ReviewWorkflowServiceTest {
     @Test
     void startReview_shouldThrowWhenContractDoesNotExist() {
 
-        when(contractRepository.findById(1L))
+        when(contractRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.empty());
 
         assertThrows(

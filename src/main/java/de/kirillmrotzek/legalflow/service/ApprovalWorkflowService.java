@@ -5,6 +5,7 @@ import de.kirillmrotzek.legalflow.enums.ApprovalHistoryAction;
 import de.kirillmrotzek.legalflow.enums.ApprovalRole;
 import de.kirillmrotzek.legalflow.enums.ApprovalStatus;
 import de.kirillmrotzek.legalflow.enums.IdentityProvider;
+import de.kirillmrotzek.legalflow.enums.ReviewStatus;
 import de.kirillmrotzek.legalflow.model.ApprovalAssignment;
 import de.kirillmrotzek.legalflow.model.ApprovalHistory;
 import de.kirillmrotzek.legalflow.model.ApprovalRecipient;
@@ -53,6 +54,12 @@ public class ApprovalWorkflowService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Contract not found: " + contractId
                 ));
+
+        if (contract.getReviewStatus() != ReviewStatus.IN_REVIEW) {
+            throw new IllegalStateException(
+                    "Contract must be IN_REVIEW to start approval workflow"
+            );
+        }
 
         if (!contractApprovalRepository
                 .findByContractIdOrderBySequenceOrderAsc(contractId)

@@ -1,10 +1,7 @@
 package de.kirillmrotzek.legalflow.service;
 
 import de.kirillmrotzek.legalflow.decision.DecisionSupport;
-import de.kirillmrotzek.legalflow.enums.ApprovalHistoryAction;
-import de.kirillmrotzek.legalflow.enums.ApprovalRole;
-import de.kirillmrotzek.legalflow.enums.ApprovalStatus;
-import de.kirillmrotzek.legalflow.enums.IdentityProvider;
+import de.kirillmrotzek.legalflow.enums.*;
 import de.kirillmrotzek.legalflow.model.ApprovalAssignment;
 import de.kirillmrotzek.legalflow.model.ApprovalHistory;
 import de.kirillmrotzek.legalflow.model.ApprovalRecipient;
@@ -73,6 +70,9 @@ class ApprovalWorkflowServiceTest {
         when(contractRepository.findById(1L))
                 .thenReturn(Optional.of(contract));
 
+        when(contract.getReviewStatus())
+                .thenReturn(ReviewStatus.IN_REVIEW);
+
         when(contractApprovalRepository
                 .findByContractIdOrderBySequenceOrderAsc(1L))
                 .thenReturn(List.of(), List.of());
@@ -128,6 +128,9 @@ class ApprovalWorkflowServiceTest {
         when(contractRepository.findById(1L))
                 .thenReturn(Optional.of(contract));
 
+        when(contract.getReviewStatus())
+                .thenReturn(ReviewStatus.IN_REVIEW);
+
         when(contractApprovalRepository
                 .findByContractIdOrderBySequenceOrderAsc(1L))
                 .thenReturn(List.of(), List.of());
@@ -178,6 +181,9 @@ class ApprovalWorkflowServiceTest {
 
         when(contractRepository.findById(1L))
                 .thenReturn(Optional.of(contract));
+
+        when(contract.getReviewStatus())
+                .thenReturn(ReviewStatus.IN_REVIEW);
 
         when(contractApprovalRepository
                 .findByContractIdOrderBySequenceOrderAsc(1L))
@@ -253,6 +259,9 @@ class ApprovalWorkflowServiceTest {
         when(contractRepository.findById(1L))
                 .thenReturn(Optional.of(contract));
 
+        when(contract.getReviewStatus())
+                .thenReturn(ReviewStatus.IN_REVIEW);
+
         when(contractApprovalRepository
                 .findByContractIdOrderBySequenceOrderAsc(1L))
                 .thenReturn(List.of(mock(ContractApproval.class)));
@@ -272,6 +281,9 @@ class ApprovalWorkflowServiceTest {
 
         when(contractRepository.findById(1L))
                 .thenReturn(Optional.of(contract));
+
+        when(contract.getReviewStatus())
+                .thenReturn(ReviewStatus.IN_REVIEW);
 
         when(contractApprovalRepository
                 .findByContractIdOrderBySequenceOrderAsc(1L))
@@ -311,6 +323,31 @@ class ApprovalWorkflowServiceTest {
 
         verifyNoInteractions(riskAssessmentService);
         verifyNoInteractions(decisionSupportService);
+    }
+
+    @Test
+    void startWorkflow_shouldRejectContractNotInReview() {
+
+        when(contractRepository.findById(1L))
+                .thenReturn(Optional.of(contract));
+
+        when(contract.getReviewStatus())
+                .thenReturn(ReviewStatus.PENDING);
+
+        assertThatThrownBy(() ->
+                approvalWorkflowService.startWorkflow(1L)
+        )
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must be IN_REVIEW");
+
+        verifyNoInteractions(riskAssessmentService);
+        verifyNoInteractions(decisionSupportService);
+
+        verify(contractApprovalRepository, never())
+                .save(any(ContractApproval.class));
+
+        verifyNoInteractions(approvalRecipientRepository);
+        verifyNoInteractions(approvalHistoryRepository);
     }
 
     private DecisionSupport decisionSupport(ApprovalRole... roles) {
