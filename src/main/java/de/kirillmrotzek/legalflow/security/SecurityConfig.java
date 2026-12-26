@@ -40,12 +40,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/contracts/*/review/start")
                         .hasAuthority(SecurityAuthority.REVIEW_START.name())
 
-                        .requestMatchers(HttpMethod.POST, "/contracts/*/review/approve")
-                        .hasAuthority(SecurityAuthority.REVIEW_APPROVE.name())
-
-                        .requestMatchers(HttpMethod.POST, "/contracts/*/review/reject")
-                        .hasAuthority(SecurityAuthority.REVIEW_REJECT.name())
-
                         .anyRequest().authenticated()
                 );
 

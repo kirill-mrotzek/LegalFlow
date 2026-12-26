@@ -1,5 +1,6 @@
 package de.kirillmrotzek.legalflow.security;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import de.kirillmrotzek.legalflow.enums.ContractStatus;
 import de.kirillmrotzek.legalflow.enums.ContractType;
 import de.kirillmrotzek.legalflow.enums.ReviewStatus;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -18,6 +20,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,12 +38,24 @@ class ReviewApprovalSecurityTest {
     void userWithReviewApproveAuthority_shouldApproveContractReview()
             throws Exception {
 
-        Contract contract = createContractInReview();
-        contract = contractRepository.save(contract);
+        Contract contract = createContractWithStartedReview();
+        Long approvalId = getLegalApprovalId(contract);
 
         mockMvc.perform(
-                        post("/contracts/{id}/review/approve", contract.getId())
+                        post("/approvals/{id}/accept", approvalId)
                                 .with(httpBasic("kirill", "password"))
+                )
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                        post("/approvals/{id}/approve", approvalId)
+                                .with(httpBasic("kirill", "password"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                            "comment": "Approved after legal review"
+                                        }
+                                        """)
                 )
                 .andExpect(status().isOk());
 
@@ -52,14 +67,94 @@ class ReviewApprovalSecurityTest {
                 .isEqualTo(ReviewStatus.APPROVED);
     }
 
-    private Contract createContractInReview() {
+    @Test
+    void reviewerWithoutReviewApproveAuthority_shouldBeForbidden()
+            throws Exception {
+
+        Contract contract = createContractWithStartedReview();
+        Long approvalId = getLegalApprovalId(contract);
+
+        mockMvc.perform(
+                        post("/approvals/{id}/approve", approvalId)
+                                .with(httpBasic("reviewer", "password"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                            "comment": "Attempted approval"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void financeUser_shouldNotApproveLegalReview()
+            throws Exception {
+
+        Contract contract = createContractWithStartedReview();
+        Long approvalId = getLegalApprovalId(contract);
+
+        mockMvc.perform(
+                        post("/approvals/{id}/approve", approvalId)
+                                .with(httpBasic("finance", "password"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                            "comment": "Attempted approval"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void managementUser_shouldNotApproveLegalReview()
+            throws Exception {
+
+        Contract contract = createContractWithStartedReview();
+        Long approvalId = getLegalApprovalId(contract);
+
+        mockMvc.perform(
+                        post("/approvals/{id}/approve", approvalId)
+                                .with(httpBasic("management", "password"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                            "comment": "Attempted approval"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void unauthenticatedUser_shouldBeUnauthorized()
+            throws Exception {
+
+        Contract contract = createContractWithStartedReview();
+        Long approvalId = getLegalApprovalId(contract);
+
+        mockMvc.perform(
+                        post("/approvals/{id}/approve", approvalId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                            "comment": "Attempted approval"
+                                        }
+                                        """)
+                )
+                .andExpect(status().isUnauthorized());
+    }
+
+    private Contract createContractWithStartedReview() throws Exception {
+
         Contract contract = new Contract();
 
         contract.setTitle("RBAC Test Contract");
         contract.setContractNumber("RBAC-" + System.nanoTime());
         contract.setContractType(ContractType.SERVICE);
         contract.setContractStatus(ContractStatus.DRAFT);
-        contract.setReviewStatus(ReviewStatus.IN_REVIEW);
+        contract.setReviewStatus(ReviewStatus.PENDING);
         contract.setRiskLevel(RiskLevel.LOW);
 
         contract.setStartDate(LocalDate.now());
@@ -76,61 +171,37 @@ class ReviewApprovalSecurityTest {
         contract.setLegalReviewType(ReviewType.STANDARD);
         contract.setLegalReviewReason("RBAC integration test");
 
+        contract = contractRepository.save(contract);
+
+        mockMvc.perform(
+                        post("/contracts/{id}/review/start", contract.getId())
+                                .with(httpBasic("kirill", "password"))
+                )
+                .andExpect(status().isOk());
+
         return contract;
     }
 
-    @Test
-    void reviewerWithoutReviewApproveAuthority_shouldBeForbidden()
-            throws Exception {
+    private Long getLegalApprovalId(Contract contract) throws Exception {
 
-        Contract contract = createContractInReview();
-        contract = contractRepository.save(contract);
-
-        mockMvc.perform(
-                        post("/contracts/{id}/review/approve", contract.getId())
-                                .with(httpBasic("reviewer", "password"))
+        String response = mockMvc.perform(
+                        get("/contracts/{id}/approvals", contract.getId())
+                                .with(httpBasic("kirill", "password"))
                 )
-                .andExpect(status().isForbidden());
-    }
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
-    @Test
-    void financeUser_shouldNotApproveLegalReview()
-            throws Exception {
+        JsonNode approvals = com.fasterxml.jackson.databind.json.JsonMapper
+                .builder()
+                .build()
+                .readTree(response);
 
-        Contract contract = createContractInReview();
-        contract = contractRepository.save(contract);
+        assertThat(approvals.isArray()).isTrue();
+        assertThat(approvals.isEmpty()).isFalse();
 
-        mockMvc.perform(
-                        post("/contracts/{id}/review/approve", contract.getId())
-                                .with(httpBasic("finance", "password"))
-                )
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void managementUser_shouldNotApproveLegalReview()
-            throws Exception {
-
-        Contract contract = createContractInReview();
-        contract = contractRepository.save(contract);
-
-        mockMvc.perform(
-                        post("/contracts/{id}/review/approve", contract.getId())
-                                .with(httpBasic("management", "password"))
-                )
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void unauthenticatedUser_shouldBeUnauthorized()
-            throws Exception {
-
-        Contract contract = createContractInReview();
-        contract = contractRepository.save(contract);
-
-        mockMvc.perform(
-                        post("/contracts/{id}/review/approve", contract.getId())
-                )
-                .andExpect(status().isUnauthorized());
+        return approvals.get(0).get("id").asLong();
     }
 }
+

@@ -153,4 +153,31 @@ class ContractRepositoryTest extends IntegrationTestBase {
                 () -> contractRepository.saveAndFlush(contract2)
         );
     }
+
+    @Test
+    void findByIdWithLock_shouldReturnContract() {
+
+        Contract contract = new Contract();
+
+        contract.setTitle("Lock Test NDA");
+        contract.setContractNumber("NDA-LOCK-001");
+        contract.setContractType(ContractType.NDA);
+        contract.setContractStatus(ContractStatus.DRAFT);
+        contract.setReviewStatus(ReviewStatus.PENDING);
+        contract.setLegalReviewType(ReviewType.STANDARD);
+        contract.setLegalReviewReason("Standard legal review required");
+        contract.setRiskLevel(RiskLevel.LOW);
+        contract.setStartDate(LocalDate.of(2026, 1, 1));
+        contract.setEndDate(LocalDate.of(2026, 12, 31));
+        contract.setCounterparty("Test Company");
+
+        Contract savedContract = contractRepository.saveAndFlush(contract);
+
+        Optional<Contract> result =
+                contractRepository.findByIdWithLock(savedContract.getId());
+
+        assertTrue(result.isPresent());
+        assertEquals(savedContract.getId(), result.get().getId());
+        assertEquals("Lock Test NDA", result.get().getTitle());
+    }
 }

@@ -18,14 +18,18 @@ public class ReviewStatusTransitionValidator {
 
         allowedTransitions.put(
                 ReviewStatus.PENDING,
-                EnumSet.of(ReviewStatus.IN_REVIEW)
+                EnumSet.of(
+                        ReviewStatus.IN_REVIEW,
+                        ReviewStatus.CANCELLED
+                )
         );
 
         allowedTransitions.put(
                 ReviewStatus.IN_REVIEW,
                 EnumSet.of(
                         ReviewStatus.APPROVED,
-                        ReviewStatus.REJECTED
+                        ReviewStatus.REJECTED,
+                        ReviewStatus.CANCELLED
                 )
         );
     }

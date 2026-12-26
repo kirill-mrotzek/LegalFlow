@@ -10,6 +10,7 @@ import de.kirillmrotzek.legalflow.exception.ContractNotFoundException;
 import de.kirillmrotzek.legalflow.model.Contract;
 import de.kirillmrotzek.legalflow.repository.ContractRepository;
 import de.kirillmrotzek.legalflow.risk.RiskAssessment;
+import de.kirillmrotzek.legalflow.security.CurrentUserProvider;
 import de.kirillmrotzek.legalflow.specification.ContractSpecification;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +35,7 @@ public class ContractService {
     private final LegalReviewDecisionHistoryService
             legalReviewDecisionHistoryService;
     private final ContractRenewalHistoryService contractRenewalHistoryService;
+    private final CurrentUserProvider currentUserProvider;
 
     @PreAuthorize("hasAuthority('CONTRACT_CREATE')")
     public Contract save(Contract contract) {
@@ -56,6 +58,17 @@ public class ContractService {
         contract.setLegalReviewReason(
                 decision.getReason()
         );
+
+        CurrentUserProvider.CurrentUser currentUser =
+                currentUserProvider.getCurrentUser();
+
+        contract.setInitiatorId(currentUser.principalId());
+
+        contract.setInitiatorIdentityProvider(
+                currentUser.identityProvider()
+        );
+
+        contract.setInitiatorEmail(currentUser.email());
 
         Contract savedContract =
                 contractRepository.save(contract);
@@ -168,8 +181,9 @@ public class ContractService {
                 .orElseThrow(() -> new ContractNotFoundException(id));
     }
 
+    @Transactional
     @PreAuthorize("hasAuthority('CONTRACT_UPDATE')")
-    public Contract update(Long id, Contract contract) {
+    public Contract update(Long id, Contract contract, String comment) {
         Contract existingContract = findById(id);
 
         existingContract.setTitle(contract.getTitle());

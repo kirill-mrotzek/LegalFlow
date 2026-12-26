@@ -18,6 +18,15 @@ public class DemoUsersConfig {
     @Bean
     UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
 
+        String powerAutomatePassword =
+                System.getenv("LEGALFLOW_POWER_AUTOMATE_PASSWORD");
+
+        if (powerAutomatePassword == null || powerAutomatePassword.isBlank()) {
+            throw new IllegalStateException(
+                    "LEGALFLOW_POWER_AUTOMATE_PASSWORD environment variable is not set"
+            );
+        }
+
         UserDetails kirill = userWithRole(
                 "kirill",
                 "password",
@@ -56,12 +65,20 @@ public class DemoUsersConfig {
                 passwordEncoder
         );
 
+        UserDetails powerAutomate = userWithRole(
+                "powerautomate",
+                powerAutomatePassword,
+                SecurityRole.POWER_AUTOMATE,
+                passwordEncoder
+        );
+
         return new InMemoryUserDetailsManager(
                 kirill,
                 reviewer,
                 finance,
                 management,
-                admin
+                admin,
+                powerAutomate
         );
     }
 

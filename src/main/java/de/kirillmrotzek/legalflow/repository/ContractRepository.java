@@ -7,6 +7,12 @@ import de.kirillmrotzek.legalflow.model.Contract;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.Optional;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -28,4 +34,14 @@ public interface ContractRepository
     long countByRiskLevel(RiskLevel riskLevel);
 
     long countByReviewStatus(ReviewStatus reviewStatus);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT contract
+        FROM Contract contract
+        WHERE contract.id = :contractId
+        """)
+    Optional<Contract> findByIdWithLock(
+            @Param("contractId") Long contractId
+    );
 }

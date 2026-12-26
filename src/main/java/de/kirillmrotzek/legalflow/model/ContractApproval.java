@@ -41,7 +41,22 @@ public class ContractApproval {
     @Column(nullable = false)
     private ApprovalStatus status;
 
+    @Column(name = "sequence_order", nullable = false)
+    private Integer sequenceOrder;
+
+    @Column(name = "request_sent_at")
+    private LocalDateTime requestSentAt;
+
+    @Column(name = "accepted_by")
+    private String acceptedBy;
+
+    @Column(name = "accepted_at")
+    private LocalDateTime acceptedAt;
+
     private String decidedBy;
 
     private LocalDateTime decidedAt;
+
+    @Column(name = "decision_comment", length = 2000)
+    private String decisionComment;
 }

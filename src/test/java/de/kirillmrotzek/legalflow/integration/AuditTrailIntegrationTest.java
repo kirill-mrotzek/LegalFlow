@@ -8,6 +8,9 @@ import de.kirillmrotzek.legalflow.enums.ReviewType;
 import de.kirillmrotzek.legalflow.enums.RiskLevel;
 import de.kirillmrotzek.legalflow.model.AuditEvent;
 import de.kirillmrotzek.legalflow.model.Contract;
+import de.kirillmrotzek.legalflow.model.ContractApproval;
+import de.kirillmrotzek.legalflow.repository.ContractApprovalRepository;
+import de.kirillmrotzek.legalflow.service.ContractApprovalService;
 import de.kirillmrotzek.legalflow.repository.AuditEventRepository;
 import de.kirillmrotzek.legalflow.service.ContractService;
 import de.kirillmrotzek.legalflow.service.ReviewWorkflowService;
@@ -39,6 +42,12 @@ class AuditTrailIntegrationTest extends IntegrationTestBase {
 
     @Autowired
     private ReviewWorkflowService reviewWorkflowService;
+
+    @Autowired
+    private ContractApprovalRepository contractApprovalRepository;
+
+    @Autowired
+    private ContractApprovalService contractApprovalService;
 
     @BeforeEach
     void setUp() {
@@ -155,6 +164,11 @@ class AuditTrailIntegrationTest extends IntegrationTestBase {
 
         reviewWorkflowService.startReview(savedContract.getId());
 
+        assertEquals(
+                ReviewStatus.IN_REVIEW,
+                savedContract.getReviewStatus()
+        );
+
         List<AuditEvent> events =
                 auditEventRepository.findAll();
 
@@ -209,6 +223,28 @@ class AuditTrailIntegrationTest extends IntegrationTestBase {
 
         reviewWorkflowService.startReview(savedContract.getId());
 
+        List<ContractApproval> approvals =
+                contractApprovalRepository
+                        .findByContractIdOrderBySequenceOrderAsc(
+                                savedContract.getId()
+                        );
+
+        assertEquals(1, approvals.size());
+
+        Long approvalId = approvals.get(0).getId();
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "kirill",
+                        "password",
+                        List.of(
+                                new SimpleGrantedAuthority("APPROVAL_ACCEPT")
+                        )
+                )
+        );
+
+        contractApprovalService.accept(approvalId);
+
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(
                         "kirill",
@@ -219,7 +255,10 @@ class AuditTrailIntegrationTest extends IntegrationTestBase {
                 )
         );
 
-        reviewWorkflowService.approveReview(savedContract.getId());
+        contractApprovalService.approve(
+                approvalId,
+                "Approved in integration test"
+        );
 
         List<AuditEvent> events =
                 auditEventRepository.findAll();
@@ -278,6 +317,28 @@ class AuditTrailIntegrationTest extends IntegrationTestBase {
 
         reviewWorkflowService.startReview(savedContract.getId());
 
+        List<ContractApproval> approvals =
+                contractApprovalRepository
+                        .findByContractIdOrderBySequenceOrderAsc(
+                                savedContract.getId()
+                        );
+
+        assertEquals(1, approvals.size());
+
+        Long approvalId = approvals.get(0).getId();
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "kirill",
+                        "password",
+                        List.of(
+                                new SimpleGrantedAuthority("APPROVAL_ACCEPT")
+                        )
+                )
+        );
+
+        contractApprovalService.accept(approvalId);
+
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(
                         "kirill",
@@ -288,7 +349,10 @@ class AuditTrailIntegrationTest extends IntegrationTestBase {
                 )
         );
 
-        reviewWorkflowService.rejectReview(savedContract.getId());
+        contractApprovalService.reject(
+                approvalId,
+                "Rejected in integration test"
+        );
 
         List<AuditEvent> events =
                 auditEventRepository.findAll();
@@ -306,66 +370,6 @@ class AuditTrailIntegrationTest extends IntegrationTestBase {
         assertEquals("kirill", auditEvent.getUsername());
         assertEquals(
                 AuditAction.REVIEW_REJECTED,
-                auditEvent.getAction()
-        );
-        assertEquals("Contract", auditEvent.getEntityType());
-        assertEquals(
-                savedContract.getId(),
-                auditEvent.getEntityId()
-        );
-        assertNotNull(auditEvent.getTimestamp());
-    }
-
-    @Test
-    void shouldCreateAuditEventWhenReviewStatusIsChanged() {
-
-        Contract contract = new Contract();
-
-        contract.setContractNumber("AUDIT-STATUS-001");
-        contract.setTitle("Audit Status Change Test Contract");
-        contract.setCounterparty("Test Company");
-        contract.setContractType(ContractType.SERVICE);
-        contract.setContractStatus(ContractStatus.DRAFT);
-        contract.setReviewStatus(ReviewStatus.PENDING);
-        contract.setRiskLevel(RiskLevel.LOW);
-        contract.setStartDate(LocalDate.now());
-        contract.setEndDate(LocalDate.now().plusYears(1));
-        contract.setLegalReviewType(ReviewType.STANDARD);
-
-        Contract savedContract =
-                contractService.save(contract);
-
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(
-                        "kirill",
-                        "password",
-                        List.of(
-                                new SimpleGrantedAuthority("REVIEW_STATUS_CHANGE")
-                        )
-                )
-        );
-
-        reviewWorkflowService.changeStatus(
-                savedContract.getId(),
-                ReviewStatus.IN_REVIEW
-        );
-
-        List<AuditEvent> events =
-                auditEventRepository.findAll();
-
-        assertEquals(2, events.size());
-
-        AuditEvent auditEvent = events.stream()
-                .filter(event ->
-                        event.getAction() == AuditAction.STATUS_CHANGED
-                )
-                .findFirst()
-                .orElseThrow();
-
-        assertNotNull(auditEvent.getId());
-        assertEquals("kirill", auditEvent.getUsername());
-        assertEquals(
-                AuditAction.STATUS_CHANGED,
                 auditEvent.getAction()
         );
         assertEquals("Contract", auditEvent.getEntityType());
@@ -409,7 +413,8 @@ class AuditTrailIntegrationTest extends IntegrationTestBase {
 
         contractService.update(
                 savedContract.getId(),
-                savedContract
+                savedContract,
+                "Updated contract for audit trail test"
         );
 
         List<AuditEvent> events =

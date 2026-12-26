@@ -17,6 +17,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,6 +33,95 @@ class ContractApprovalRepositoryTest extends IntegrationTestBase {
 
     @Test
     void shouldSaveAndLoadContractApproval() {
+
+        Contract contract = createTestContract();
+
+        ContractApproval approval = createApproval(contract, 1);
+        approval.setStatus(ApprovalStatus.PENDING);
+
+        ContractApproval savedApproval =
+                contractApprovalRepository.save(approval);
+
+        ContractApproval loadedApproval =
+                contractApprovalRepository.findById(savedApproval.getId())
+                        .orElseThrow();
+
+        assertThat(loadedApproval.getApprovalRole())
+                .isEqualTo(ApprovalRole.LEGAL);
+
+        assertThat(loadedApproval.getStatus())
+                .isEqualTo(ApprovalStatus.PENDING);
+
+        assertThat(loadedApproval.getContract().getId())
+                .isEqualTo(contract.getId());
+    }
+
+    @Test
+    void shouldFindApprovalsByContractInSequenceOrder() {
+
+        Contract contract = createTestContract();
+
+        ContractApproval second = createApproval(contract, 2);
+        ContractApproval first = createApproval(contract, 1);
+
+        contractApprovalRepository.save(second);
+        contractApprovalRepository.save(first);
+
+        List<ContractApproval> approvals =
+                contractApprovalRepository
+                        .findByContractIdOrderBySequenceOrderAsc(
+                                contract.getId()
+                        );
+
+        assertThat(approvals)
+                .extracting(ContractApproval::getSequenceOrder)
+                .containsExactly(1, 2);
+    }
+
+    @Test
+    void shouldFindFirstApprovalAfterGivenSequenceOrder() {
+
+        Contract contract = createTestContract();
+
+        contractApprovalRepository.save(createApproval(contract, 1));
+        contractApprovalRepository.save(createApproval(contract, 2));
+        contractApprovalRepository.save(createApproval(contract, 3));
+
+        var nextApproval = contractApprovalRepository
+                .findFirstByContractIdAndSequenceOrderGreaterThanOrderBySequenceOrderAsc(
+                        contract.getId(),
+                        1
+                );
+
+        assertThat(nextApproval).isPresent();
+
+        assertThat(nextApproval.get().getSequenceOrder())
+                .isEqualTo(2);
+    }
+
+    @Test
+    void shouldFindApprovalWithPessimisticWriteLock() {
+
+        Contract contract = createTestContract();
+
+        ContractApproval approval = createApproval(contract, 1);
+
+        ContractApproval savedApproval =
+                contractApprovalRepository.saveAndFlush(approval);
+
+        ContractApproval lockedApproval =
+                contractApprovalRepository
+                        .findByIdWithLock(savedApproval.getId())
+                        .orElseThrow();
+
+        assertThat(lockedApproval.getId())
+                .isEqualTo(savedApproval.getId());
+
+        assertThat(lockedApproval.getSequenceOrder())
+                .isEqualTo(1);
+    }
+
+    private Contract createTestContract() {
 
         Contract contract = new Contract();
 
@@ -51,27 +141,21 @@ class ContractApprovalRepositoryTest extends IntegrationTestBase {
         contract.setLegalReviewType(ReviewType.STANDARD);
         contract.setLegalReviewReason("Repository integration test");
 
-        Contract savedContract = contractRepository.save(contract);
+        return contractRepository.save(contract);
+    }
+
+    private ContractApproval createApproval(
+            Contract contract,
+            int sequenceOrder
+    ) {
 
         ContractApproval approval = new ContractApproval();
-        approval.setContract(savedContract);
+
+        approval.setContract(contract);
         approval.setApprovalRole(ApprovalRole.LEGAL);
-        approval.setStatus(ApprovalStatus.PENDING);
+        approval.setStatus(ApprovalStatus.WAITING);
+        approval.setSequenceOrder(sequenceOrder);
 
-        ContractApproval savedApproval =
-                contractApprovalRepository.save(approval);
-
-        ContractApproval loadedApproval =
-                contractApprovalRepository.findById(savedApproval.getId())
-                        .orElseThrow();
-
-        assertThat(loadedApproval.getApprovalRole())
-                .isEqualTo(ApprovalRole.LEGAL);
-
-        assertThat(loadedApproval.getStatus())
-                .isEqualTo(ApprovalStatus.PENDING);
-
-        assertThat(loadedApproval.getContract().getId())
-                .isEqualTo(savedContract.getId());
+        return approval;
     }
 }

@@ -18,9 +18,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,11 +34,14 @@ class ReviewWorkflowServiceTest {
     @Mock
     private AuditService auditService;
 
+    @Mock
+    private ApprovalWorkflowService approvalWorkflowService;
+
     @InjectMocks
     private ReviewWorkflowService reviewWorkflowService;
 
     @Test
-    void shouldChangeStatusFromPendingToInReview() {
+    void startReview_shouldMovePendingToInReviewAndStartApprovalWorkflow() {
 
         Contract contract = new Contract();
         contract.setId(1L);
@@ -58,284 +58,82 @@ class ReviewWorkflowServiceTest {
         when(contractRepository.save(contract))
                 .thenReturn(contract);
 
-        Contract result = reviewWorkflowService.changeStatus(
-                1L,
-                ReviewStatus.IN_REVIEW
-        );
+        Contract result = reviewWorkflowService.startReview(1L);
 
-        assertEquals(
-                ReviewStatus.IN_REVIEW,
-                result.getReviewStatus()
-        );
+        assertSame(contract, result);
+        assertEquals(ReviewStatus.IN_REVIEW, result.getReviewStatus());
 
-        verify(contractRepository).save(contract);
+        verify(contractRepository).findById(1L);
         verify(transitionValidator).isAllowed(
                 ReviewStatus.PENDING,
                 ReviewStatus.IN_REVIEW
         );
+        verify(contractRepository).save(contract);
+
+        verify(approvalWorkflowService).startWorkflow(1L);
+
         verify(auditService).log(
-                AuditAction.STATUS_CHANGED,
+                AuditAction.REVIEW_STARTED,
                 "Contract",
-                contract.getId()
+                1L
         );
     }
 
     @Test
-    void shouldChangeStatusFromInReviewToApproved() {
+    void startReview_shouldRejectInvalidStatusTransition() {
 
         Contract contract = new Contract();
         contract.setId(1L);
-        contract.setReviewStatus(ReviewStatus.IN_REVIEW);
+        contract.setReviewStatus(ReviewStatus.APPROVED);
 
         when(contractRepository.findById(1L))
                 .thenReturn(Optional.of(contract));
 
         when(transitionValidator.isAllowed(
-                ReviewStatus.IN_REVIEW,
-                ReviewStatus.APPROVED
-        )).thenReturn(true);
-
-        when(contractRepository.save(contract))
-                .thenReturn(contract);
-
-        Contract result = reviewWorkflowService.changeStatus(
-                1L,
-                ReviewStatus.APPROVED
-        );
-
-        assertEquals(
                 ReviewStatus.APPROVED,
-                result.getReviewStatus()
-        );
-
-        verify(contractRepository).save(contract);
-        verify(transitionValidator).isAllowed(
-                ReviewStatus.IN_REVIEW,
-                ReviewStatus.APPROVED
-        );
-        verify(auditService).log(
-                AuditAction.STATUS_CHANGED,
-                "Contract",
-                contract.getId()
-        );
-    }
-
-    @Test
-    void shouldChangeStatusFromInReviewToRejected() {
-
-        Contract contract = new Contract();
-        contract.setId(1L);
-        contract.setReviewStatus(ReviewStatus.IN_REVIEW);
-
-        when(contractRepository.findById(1L))
-                .thenReturn(Optional.of(contract));
-
-        when(transitionValidator.isAllowed(
-                ReviewStatus.IN_REVIEW,
-                ReviewStatus.REJECTED
-        )).thenReturn(true);
-
-        when(contractRepository.save(contract))
-                .thenReturn(contract);
-
-        Contract result = reviewWorkflowService.changeStatus(
-                1L,
-                ReviewStatus.REJECTED
-        );
-
-        assertEquals(
-                ReviewStatus.REJECTED,
-                result.getReviewStatus()
-        );
-
-        verify(contractRepository).save(contract);
-        verify(transitionValidator).isAllowed(
-                ReviewStatus.IN_REVIEW,
-                ReviewStatus.REJECTED
-        );
-        verify(auditService).log(
-                AuditAction.STATUS_CHANGED,
-                "Contract",
-                contract.getId()
-        );
-    }
-
-    @Test
-    void shouldRejectPendingToApproved() {
-
-        Contract contract = new Contract();
-        contract.setReviewStatus(ReviewStatus.PENDING);
-
-        when(contractRepository.findById(1L))
-                .thenReturn(Optional.of(contract));
-
-        when(transitionValidator.isAllowed(
-                ReviewStatus.PENDING,
-                ReviewStatus.APPROVED
+                ReviewStatus.IN_REVIEW
         )).thenReturn(false);
 
         assertThrows(
                 InvalidReviewStatusTransitionException.class,
-                () -> reviewWorkflowService.changeStatus(
-                        1L,
-                        ReviewStatus.APPROVED
-                )
+                () -> reviewWorkflowService.startReview(1L)
         );
+
         verify(contractRepository, never()).save(contract);
+        verify(approvalWorkflowService, never()).startWorkflow(1L);
         verify(auditService, never()).log(
-                any(AuditAction.class),
-                anyString(),
-                anyLong()
+                AuditAction.REVIEW_STARTED,
+                "Contract",
+                1L
         );
     }
 
     @Test
-    void shouldThrowContractNotFoundExceptionWhenContractDoesNotExist() {
+    void startReview_shouldThrowWhenContractDoesNotExist() {
 
         when(contractRepository.findById(1L))
                 .thenReturn(Optional.empty());
 
         assertThrows(
                 ContractNotFoundException.class,
-                () -> reviewWorkflowService.changeStatus(
-                        1L,
-                        ReviewStatus.PENDING
-                )
+                () -> reviewWorkflowService.startReview(1L)
         );
+
         verify(transitionValidator, never()).isAllowed(
-                any(ReviewStatus.class),
-                any(ReviewStatus.class)
+                ReviewStatus.PENDING,
+                ReviewStatus.IN_REVIEW
         );
+
+        verify(contractRepository, never()).save(
+                org.mockito.ArgumentMatchers.any(Contract.class)
+        );
+
+        verify(approvalWorkflowService, never()).startWorkflow(1L);
+
         verify(auditService, never()).log(
-                any(AuditAction.class),
-                anyString(),
-                anyLong()
-        );
-    }
-
-    @Test
-    void startReview_shouldMovePendingToInReview() {
-
-        Contract contract = new Contract();
-        contract.setId(1L);
-        contract.setReviewStatus(ReviewStatus.PENDING);
-
-        when(contractRepository.findById(1L))
-                .thenReturn(Optional.of(contract));
-
-        when(transitionValidator.isAllowed(
-                ReviewStatus.PENDING,
-                ReviewStatus.IN_REVIEW
-        )).thenReturn(true);
-
-        when(contractRepository.save(contract))
-                .thenReturn(contract);
-
-        Contract result =
-                reviewWorkflowService.startReview(1L);
-
-        assertSame(contract, result);
-
-        assertEquals(
-                ReviewStatus.IN_REVIEW,
-                contract.getReviewStatus()
-        );
-
-        verify(contractRepository).findById(1L);
-        verify(contractRepository).save(contract);
-
-        verify(transitionValidator).isAllowed(
-                ReviewStatus.PENDING,
-                ReviewStatus.IN_REVIEW
-        );
-        verify(auditService).log(
                 AuditAction.REVIEW_STARTED,
                 "Contract",
-                contract.getId()
-        );
-    }
-
-    @Test
-    void approveReview_shouldMoveInReviewToApproved() {
-
-        Contract contract = new Contract();
-        contract.setId(1L);
-        contract.setReviewStatus(ReviewStatus.IN_REVIEW);
-
-        when(contractRepository.findById(1L))
-                .thenReturn(Optional.of(contract));
-
-        when(transitionValidator.isAllowed(
-                ReviewStatus.IN_REVIEW,
-                ReviewStatus.APPROVED
-        )).thenReturn(true);
-
-        when(contractRepository.save(contract))
-                .thenReturn(contract);
-
-        Contract result =
-                reviewWorkflowService.approveReview(1L);
-
-        assertSame(contract, result);
-
-        assertEquals(
-                ReviewStatus.APPROVED,
-                contract.getReviewStatus()
-        );
-
-        verify(contractRepository).findById(1L);
-        verify(contractRepository).save(contract);
-
-        verify(transitionValidator).isAllowed(
-                ReviewStatus.IN_REVIEW,
-                ReviewStatus.APPROVED
-        );
-        verify(auditService).log(
-                AuditAction.REVIEW_APPROVED,
-                "Contract",
-                contract.getId()
-        );
-    }
-
-    @Test
-    void rejectReview_shouldMoveInReviewToRejected() {
-
-        Contract contract = new Contract();
-        contract.setId(1L);
-        contract.setReviewStatus(ReviewStatus.IN_REVIEW);
-
-        when(contractRepository.findById(1L))
-                .thenReturn(Optional.of(contract));
-
-        when(transitionValidator.isAllowed(
-                ReviewStatus.IN_REVIEW,
-                ReviewStatus.REJECTED
-        )).thenReturn(true);
-
-        when(contractRepository.save(contract))
-                .thenReturn(contract);
-
-        Contract result =
-                reviewWorkflowService.rejectReview(1L);
-
-        assertSame(contract, result);
-
-        assertEquals(
-                ReviewStatus.REJECTED,
-                contract.getReviewStatus()
-        );
-
-        verify(contractRepository).findById(1L);
-        verify(contractRepository).save(contract);
-
-        verify(transitionValidator).isAllowed(
-                ReviewStatus.IN_REVIEW,
-                ReviewStatus.REJECTED
-        );
-        verify(auditService).log(
-                AuditAction.REVIEW_REJECTED,
-                "Contract",
-                contract.getId()
+                1L
         );
     }
 }

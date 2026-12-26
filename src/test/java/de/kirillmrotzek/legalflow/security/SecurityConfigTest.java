@@ -37,7 +37,7 @@ class SecurityConfigTest {
     @Test
     void authenticatedUserWithoutRequiredAuthority_shouldReturn403() throws Exception {
         mockMvc.perform(
-                        post("/contracts/1/review/approve")
+                        post("/approvals/1/accept")
                                 .with(httpBasic("reviewer", "password"))
                 )
                 .andExpect(status().isForbidden());

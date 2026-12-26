@@ -11,20 +11,50 @@ class ApprovalStatusTransitionValidatorTest {
             new ApprovalStatusTransitionValidator();
 
     @Test
-    void pendingToApproved_shouldBeAllowed() {
+    void pendingToAccepted_shouldBeAllowed() {
         assertThat(
                 validator.isAllowed(
                         ApprovalStatus.PENDING,
+                        ApprovalStatus.ACCEPTED
+                )
+        ).isTrue();
+    }
+
+    @Test
+    void pendingToApproved_shouldNotBeAllowed() {
+        assertThat(
+                validator.isAllowed(
+                        ApprovalStatus.PENDING,
+                        ApprovalStatus.APPROVED
+                )
+        ).isFalse();
+    }
+
+    @Test
+    void pendingToRejected_shouldNotBeAllowed() {
+        assertThat(
+                validator.isAllowed(
+                        ApprovalStatus.PENDING,
+                        ApprovalStatus.REJECTED
+                )
+        ).isFalse();
+    }
+
+    @Test
+    void acceptedToApproved_shouldBeAllowed() {
+        assertThat(
+                validator.isAllowed(
+                        ApprovalStatus.ACCEPTED,
                         ApprovalStatus.APPROVED
                 )
         ).isTrue();
     }
 
     @Test
-    void pendingToRejected_shouldBeAllowed() {
+    void acceptedToRejected_shouldBeAllowed() {
         assertThat(
                 validator.isAllowed(
-                        ApprovalStatus.PENDING,
+                        ApprovalStatus.ACCEPTED,
                         ApprovalStatus.REJECTED
                 )
         ).isTrue();
@@ -50,3 +80,4 @@ class ApprovalStatusTransitionValidatorTest {
         ).isFalse();
     }
 }
+

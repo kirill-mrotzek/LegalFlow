@@ -11,11 +11,21 @@ public class ApprovalStatusTransitionValidator {
             ApprovalStatus targetStatus) {
 
         return switch (currentStatus) {
-            case PENDING ->
-                    targetStatus == ApprovalStatus.APPROVED
-                            || targetStatus == ApprovalStatus.REJECTED;
 
-            case APPROVED, REJECTED ->
+            case WAITING ->
+                    targetStatus == ApprovalStatus.PENDING
+                            || targetStatus == ApprovalStatus.CANCELLED;
+
+            case PENDING ->
+                    targetStatus == ApprovalStatus.ACCEPTED
+                            || targetStatus == ApprovalStatus.CANCELLED;
+
+            case ACCEPTED ->
+                    targetStatus == ApprovalStatus.APPROVED
+                            || targetStatus == ApprovalStatus.REJECTED
+                            || targetStatus == ApprovalStatus.CANCELLED;
+
+            case APPROVED, REJECTED, CANCELLED ->
                     false;
         };
     }

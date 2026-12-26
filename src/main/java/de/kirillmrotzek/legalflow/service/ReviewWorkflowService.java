@@ -19,22 +19,7 @@ public class ReviewWorkflowService {
     private final ContractRepository contractRepository;
     private final ReviewStatusTransitionValidator transitionValidator;
     private final AuditService auditService;
-
-    @PreAuthorize("hasAuthority('REVIEW_STATUS_CHANGE')")
-    @Transactional
-    public Contract changeStatus(Long contractId, ReviewStatus targetStatus) {
-
-        Contract contract =
-                changeStatusInternal(contractId, targetStatus);
-
-        auditService.log(
-                AuditAction.STATUS_CHANGED,
-                "Contract",
-                contract.getId()
-        );
-
-        return contract;
-    }
+    private final ApprovalWorkflowService approvalWorkflowService;
 
     private Contract changeStatusInternal(
             Long contractId,
@@ -60,41 +45,14 @@ public class ReviewWorkflowService {
     @PreAuthorize("hasAuthority('REVIEW_START')")
     @Transactional
     public Contract startReview(Long contractId) {
+
         Contract contract =
                 changeStatusInternal(contractId, ReviewStatus.IN_REVIEW);
 
+        approvalWorkflowService.startWorkflow(contractId);
+
         auditService.log(
                 AuditAction.REVIEW_STARTED,
-                "Contract",
-                contract.getId()
-        );
-
-        return contract;
-    }
-
-    @PreAuthorize("hasAuthority('REVIEW_APPROVE')")
-    @Transactional
-    public Contract approveReview(Long contractId) {
-        Contract contract =
-                changeStatusInternal(contractId, ReviewStatus.APPROVED);
-
-        auditService.log(
-                AuditAction.REVIEW_APPROVED,
-                "Contract",
-                contract.getId()
-        );
-
-        return contract;
-    }
-
-    @PreAuthorize("hasAuthority('REVIEW_REJECT')")
-    @Transactional
-    public Contract rejectReview(Long contractId) {
-        Contract contract =
-                changeStatusInternal(contractId, ReviewStatus.REJECTED);
-
-        auditService.log(
-                AuditAction.REVIEW_REJECTED,
                 "Contract",
                 contract.getId()
         );

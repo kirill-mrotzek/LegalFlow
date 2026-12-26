@@ -3,6 +3,7 @@ package de.kirillmrotzek.legalflow.controller;
 import de.kirillmrotzek.legalflow.dto.ContractPageResponse;
 import de.kirillmrotzek.legalflow.dto.ContractRequest;
 import de.kirillmrotzek.legalflow.dto.ContractResponse;
+import de.kirillmrotzek.legalflow.dto.UpdateContractRequest;
 import de.kirillmrotzek.legalflow.enums.ContractStatus;
 import de.kirillmrotzek.legalflow.enums.ContractType;
 import de.kirillmrotzek.legalflow.enums.RiskLevel;
@@ -248,7 +249,7 @@ public class ContractController {
     @PutMapping("/{id}")
     @Operation(
             summary = "Update a contract",
-            description = "Updates a contract.",
+            description = "Updates a contract. A comment explaining the change is required.",
             responses = {
                     @ApiResponse(
                             responseCode = "200",
@@ -280,12 +281,12 @@ public class ContractController {
     public ResponseEntity<ContractResponse> updateContract(
             @Parameter(description = "Unique contract ID")
             @PathVariable Long id,
-            @Valid @RequestBody ContractRequest request) {
+            @Valid @RequestBody UpdateContractRequest request) {
 
         Contract contract = contractMapper.toEntity(request);
 
         Contract updatedContract =
-                contractService.update(id, contract);
+                contractService.update(id, contract, request.getComment());
 
         return ResponseEntity.ok(
                 contractMapper.toResponse(updatedContract)

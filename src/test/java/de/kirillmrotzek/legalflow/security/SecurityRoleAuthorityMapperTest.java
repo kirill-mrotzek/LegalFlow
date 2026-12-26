@@ -23,7 +23,8 @@ class SecurityRoleAuthorityMapperTest {
                         SecurityAuthority.CONTRACT_UPDATE.name(),
                         SecurityAuthority.REVIEW_START.name(),
                         SecurityAuthority.REVIEW_APPROVE.name(),
-                        SecurityAuthority.REVIEW_REJECT.name()
+                        SecurityAuthority.REVIEW_REJECT.name(),
+                        SecurityAuthority.APPROVAL_ACCEPT.name()
                 );
     }
 
@@ -36,7 +37,8 @@ class SecurityRoleAuthorityMapperTest {
         assertThat(authorities)
                 .containsExactlyInAnyOrder(
                         SecurityAuthority.CONTRACT_READ.name(),
-                        SecurityAuthority.FINANCIAL_APPROVE.name()
+                        SecurityAuthority.FINANCIAL_APPROVE.name(),
+                        SecurityAuthority.APPROVAL_ACCEPT.name()
                 );
     }
 
@@ -49,7 +51,8 @@ class SecurityRoleAuthorityMapperTest {
         assertThat(authorities)
                 .containsExactlyInAnyOrder(
                         SecurityAuthority.CONTRACT_READ.name(),
-                        SecurityAuthority.MANAGEMENT_APPROVE.name()
+                        SecurityAuthority.MANAGEMENT_APPROVE.name(),
+                        SecurityAuthority.APPROVAL_ACCEPT.name()
                 );
     }
 

@@ -801,7 +801,8 @@ class ContractIntegrationTest extends IntegrationTestBase {
                     "governingLaw": "German Law",
                     "contractValue": 150000,
                     "autoRenewal": true,
-                    "unlimitedLiability": true
+                    "unlimitedLiability": true,
+                    "comment": "Updating contract for integration test"
                 }
                 """;
 
@@ -841,7 +842,8 @@ class ContractIntegrationTest extends IntegrationTestBase {
                     "endDate": "2027-08-20",
                     "governingLaw": "German Law",
                     "contractValue": 10000,
-                    "autoRenewal": false
+                    "autoRenewal": false,
+                    "comment": "Testing update of non-existing contract"
                 }
                 """;
 

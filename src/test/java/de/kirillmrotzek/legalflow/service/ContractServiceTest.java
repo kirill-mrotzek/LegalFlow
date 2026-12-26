@@ -13,6 +13,7 @@ import de.kirillmrotzek.legalflow.model.Contract;
 import de.kirillmrotzek.legalflow.repository.ContractRepository;
 import de.kirillmrotzek.legalflow.risk.RiskAssessment;
 import de.kirillmrotzek.legalflow.risk.RiskFactor;
+import de.kirillmrotzek.legalflow.security.CurrentUserProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -61,6 +62,9 @@ class ContractServiceTest {
     @Mock
     private ContractRenewalHistoryService contractRenewalHistoryService;
 
+    @Mock
+    private CurrentUserProvider currentUserProvider;
+
     @InjectMocks
     private ContractService contractService;
 
@@ -87,6 +91,14 @@ class ContractServiceTest {
         Contract savedContract = new Contract();
         savedContract.setId(1L);
         savedContract.setTitle("NDA");
+
+        when(currentUserProvider.getCurrentUser())
+                .thenReturn(new CurrentUserProvider.CurrentUser(
+                        "test-user",
+                        de.kirillmrotzek.legalflow.enums.IdentityProvider.LOCAL,
+                        "test-user",
+                        "test@example.com"
+                ));
 
         when(riskAssessmentService.assess(contract))
                 .thenReturn(assessment);
@@ -607,7 +619,11 @@ class ContractServiceTest {
                 .thenReturn(decision);
 
         Contract result =
-                contractService.update(1L, newContract);
+                contractService.update(
+                        1L,
+                        newContract,
+                        "Updated contract in service test"
+                );
 
         assertSame(savedContract, result);
 
@@ -774,7 +790,11 @@ class ContractServiceTest {
                 .thenReturn(decision);
 
         Contract result =
-                contractService.update(1L, newContract);
+                contractService.update(
+                        1L,
+                        newContract,
+                        "Updated contract in service test"
+                );
 
         assertSame(savedContract, result);
 
@@ -812,7 +832,11 @@ class ContractServiceTest {
 
         assertThrows(
                 ContractNotFoundException.class,
-                () -> contractService.update(999L, contract)
+                () -> contractService.update(
+                        999L,
+                        contract,
+                        "Update test for missing contract"
+                )
         );
 
         verify(contractRepository).findById(999L);

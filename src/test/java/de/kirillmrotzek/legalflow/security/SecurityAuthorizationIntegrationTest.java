@@ -19,7 +19,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecurityAuthorizationIntegrationTest {
@@ -73,6 +72,34 @@ class SecurityAuthorizationIntegrationTest {
                 .andExpect(status().is2xxSuccessful());
 
         return contractId;
+    }
+
+    private long getLegalApprovalId(long contractId) throws Exception {
+
+        String response = mockMvc.perform(
+                        get("/contracts/" + contractId + "/approvals")
+                                .with(httpBasic("kirill", "password"))
+                )
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        var approvals = new ObjectMapper().readTree(response);
+
+        if (!approvals.isArray() || approvals.isEmpty()) {
+            throw new AssertionError("No approvals found for contract " + contractId);
+        }
+
+        return java.util.stream.StreamSupport
+                .stream(approvals.spliterator(), false)
+                .filter(approval ->
+                        "LEGAL".equals(approval.path("approvalRole").asText()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError(
+                        "LEGAL approval not found for contract " + contractId))
+                .path("id")
+                .asLong();
     }
 
     @BeforeEach
@@ -138,6 +165,9 @@ class SecurityAuthorizationIntegrationTest {
 
     @Test
     void legalUser_shouldCreateContract() throws Exception {
+
+        String contractNumber = "SEC-LEGAL-" + System.nanoTime();
+
         mockMvc.perform(
                         post("/contracts")
                                 .with(httpBasic("kirill", "password"))
@@ -145,7 +175,7 @@ class SecurityAuthorizationIntegrationTest {
                                 .content("""
                             {
                                 "title": "Security Test Contract",
-                                "contractNumber": "SEC-LEGAL-001",
+                                "contractNumber": "%s",
                                 "counterparty": "Test Company",
                                 "contractType": "NDA",
                                 "startDate": "2026-08-20",
@@ -154,7 +184,7 @@ class SecurityAuthorizationIntegrationTest {
                                 "contractValue": 10000,
                                 "autoRenewal": false
                             }
-                            """)
+                            """.formatted(contractNumber))
                 )
                 .andExpect(status().isCreated());
     }
@@ -184,6 +214,9 @@ class SecurityAuthorizationIntegrationTest {
 
     @Test
     void legalUser_shouldUpdateContract() throws Exception {
+
+        String contractNumber = "SEC-UPDATE-" + System.nanoTime();
+
         String response = mockMvc.perform(
                         post("/contracts")
                                 .with(httpBasic("kirill", "password"))
@@ -191,7 +224,7 @@ class SecurityAuthorizationIntegrationTest {
                                 .content("""
                             {
                                 "title": "Original Contract",
-                                "contractNumber": "SEC-UPDATE-001",
+                                "contractNumber": "%s",
                                 "counterparty": "Test Company",
                                 "contractType": "NDA",
                                 "startDate": "2026-08-20",
@@ -200,14 +233,14 @@ class SecurityAuthorizationIntegrationTest {
                                 "contractValue": 10000,
                                 "autoRenewal": false
                             }
-                            """)
+                            """.formatted(contractNumber))
                 )
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
-        long contractId = new com.fasterxml.jackson.databind.ObjectMapper()
+        long contractId = new ObjectMapper()
                 .readTree(response)
                 .get("id")
                 .asLong();
@@ -219,22 +252,27 @@ class SecurityAuthorizationIntegrationTest {
                                 .content("""
                             {
                                 "title": "Updated Contract",
-                                "contractNumber": "SEC-UPDATE-001",
+                                "contractNumber": "%s",
                                 "counterparty": "Updated Company",
                                 "contractType": "NDA",
                                 "startDate": "2026-08-20",
                                 "endDate": "2027-08-20",
                                 "governingLaw": "German Law",
                                 "contractValue": 20000,
-                                "autoRenewal": false
+                                "autoRenewal": false,
+                                "comment": "Testing contract update"
                             }
-                            """)
+                            """.formatted(contractNumber))
                 )
+                .andDo(org.springframework.test.web.servlet.result.MockMvcResultHandlers.print())
                 .andExpect(status().isOk());
     }
 
     @Test
     void financeUser_shouldNotUpdateContract() throws Exception {
+
+        String contractNumber = "SEC-FIN-UPDATE-" + System.nanoTime();
+
         String response = mockMvc.perform(
                         post("/contracts")
                                 .with(httpBasic("kirill", "password"))
@@ -242,7 +280,7 @@ class SecurityAuthorizationIntegrationTest {
                                 .content("""
                             {
                                 "title": "Security Test Contract",
-                                "contractNumber": "SEC-FIN-UPDATE-001",
+                                "contractNumber": "%s",
                                 "counterparty": "Test Company",
                                 "contractType": "NDA",
                                 "startDate": "2026-08-20",
@@ -251,14 +289,14 @@ class SecurityAuthorizationIntegrationTest {
                                 "contractValue": 10000,
                                 "autoRenewal": false
                             }
-                            """)
+                            """.formatted(contractNumber))
                 )
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
-        long contractId = new com.fasterxml.jackson.databind.ObjectMapper()
+        long contractId = new ObjectMapper()
                 .readTree(response)
                 .get("id")
                 .asLong();
@@ -270,22 +308,26 @@ class SecurityAuthorizationIntegrationTest {
                                 .content("""
                             {
                                 "title": "Unauthorized Update",
-                                "contractNumber": "SEC-FIN-UPDATE-001",
+                                "contractNumber": "%s",
                                 "counterparty": "Test Company",
                                 "contractType": "NDA",
                                 "startDate": "2026-08-20",
                                 "endDate": "2027-08-20",
                                 "governingLaw": "German Law",
                                 "contractValue": 20000,
-                                "autoRenewal": false
+                                "autoRenewal": false,
+                                "comment": "Testing contract update"
                             }
-                            """)
+                            """.formatted(contractNumber))
                 )
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void managementUser_shouldNotUpdateContract() throws Exception {
+
+        String contractNumber = "SEC-MGMT-UPDATE-" + System.nanoTime();
+
         String response = mockMvc.perform(
                         post("/contracts")
                                 .with(httpBasic("kirill", "password"))
@@ -293,7 +335,7 @@ class SecurityAuthorizationIntegrationTest {
                                 .content("""
                             {
                                 "title": "Security Test Contract",
-                                "contractNumber": "SEC-MGMT-UPDATE-001",
+                                "contractNumber": "%s",
                                 "counterparty": "Test Company",
                                 "contractType": "NDA",
                                 "startDate": "2026-08-20",
@@ -302,14 +344,14 @@ class SecurityAuthorizationIntegrationTest {
                                 "contractValue": 10000,
                                 "autoRenewal": false
                             }
-                            """)
+                            """.formatted(contractNumber))
                 )
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
-        long contractId = new com.fasterxml.jackson.databind.ObjectMapper()
+        long contractId = new ObjectMapper()
                 .readTree(response)
                 .get("id")
                 .asLong();
@@ -321,16 +363,17 @@ class SecurityAuthorizationIntegrationTest {
                                 .content("""
                             {
                                 "title": "Unauthorized Update",
-                                "contractNumber": "SEC-MGMT-UPDATE-001",
+                                "contractNumber": "%s",
                                 "counterparty": "Test Company",
                                 "contractType": "NDA",
                                 "startDate": "2026-08-20",
                                 "endDate": "2027-08-20",
                                 "governingLaw": "German Law",
                                 "contractValue": 20000,
-                                "autoRenewal": false
+                                "autoRenewal": false,
+                                "comment": "Testing contract update"
                             }
-                            """)
+                            """.formatted(contractNumber))
                 )
                 .andExpect(status().isForbidden());
     }
@@ -363,10 +406,23 @@ class SecurityAuthorizationIntegrationTest {
     void legalUser_shouldApproveReview() throws Exception {
 
         long contractId = createContractInReviewAsLegal();
+        long approvalId = getLegalApprovalId(contractId);
 
         mockMvc.perform(
-                        post("/contracts/" + contractId + "/review/approve")
+                        post("/approvals/" + approvalId + "/accept")
                                 .with(httpBasic("kirill", "password"))
+                )
+                .andExpect(status().is2xxSuccessful());
+
+        mockMvc.perform(
+                        post("/approvals/" + approvalId + "/approve")
+                                .with(httpBasic("kirill", "password"))
+                                .contentType("application/json")
+                                .content("""
+                            {
+                              "comment": "Approved after legal review"
+                            }
+                            """)
                 )
                 .andExpect(status().is2xxSuccessful());
     }
@@ -375,10 +431,17 @@ class SecurityAuthorizationIntegrationTest {
     void financeUser_shouldNotApproveReview() throws Exception {
 
         long contractId = createContractInReviewAsLegal();
+        long approvalId = getLegalApprovalId(contractId);
 
         mockMvc.perform(
-                        post("/contracts/" + contractId + "/review/approve")
+                        post("/approvals/" + approvalId + "/approve")
                                 .with(httpBasic("finance", "password"))
+                                .contentType("application/json")
+                                .content("""
+                            {
+                              "comment": "Attempted approval"
+                            }
+                            """)
                 )
                 .andExpect(status().isForbidden());
     }
@@ -387,10 +450,23 @@ class SecurityAuthorizationIntegrationTest {
     void legalUser_shouldRejectReview() throws Exception {
 
         long contractId = createContractInReviewAsLegal();
+        long approvalId = getLegalApprovalId(contractId);
 
         mockMvc.perform(
-                        post("/contracts/" + contractId + "/review/reject")
+                        post("/approvals/" + approvalId + "/accept")
                                 .with(httpBasic("kirill", "password"))
+                )
+                .andExpect(status().is2xxSuccessful());
+
+        mockMvc.perform(
+                        post("/approvals/" + approvalId + "/reject")
+                                .with(httpBasic("kirill", "password"))
+                                .contentType("application/json")
+                                .content("""
+                            {
+                              "comment": "Rejected after legal review"
+                            }
+                            """)
                 )
                 .andExpect(status().is2xxSuccessful());
     }
@@ -399,10 +475,17 @@ class SecurityAuthorizationIntegrationTest {
     void financeUser_shouldNotRejectReview() throws Exception {
 
         long contractId = createContractInReviewAsLegal();
+        long approvalId = getLegalApprovalId(contractId);
 
         mockMvc.perform(
-                        post("/contracts/" + contractId + "/review/reject")
+                        post("/approvals/" + approvalId + "/reject")
                                 .with(httpBasic("finance", "password"))
+                                .contentType("application/json")
+                                .content("""
+                            {
+                              "comment": "Attempted rejection"
+                            }
+                            """)
                 )
                 .andExpect(status().isForbidden());
     }
@@ -432,40 +515,6 @@ class SecurityAuthorizationIntegrationTest {
     }
 
     @Test
-    void financeUser_shouldNotChangeReviewStatusDirectly() throws Exception {
-
-        long contractId = createContractAsLegal();
-
-        mockMvc.perform(
-                        patch("/contracts/" + contractId + "/review-status")
-                                .with(httpBasic("finance", "password"))
-                                .contentType("application/json")
-                                .content("""
-                                {
-                                  "status": "IN_REVIEW"
-                                }
-                                """)
-                )
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void adminUser_shouldChangeReviewStatusDirectly() throws Exception {
-        long contractId = createContractAsLegal();
-
-        mockMvc.perform(
-                patch("/contracts/" + contractId + "/review-status")
-                        .with(httpBasic("admin", "password"))
-                        .contentType("application/json")
-                        .content("""
-                        {
-                          "status": "IN_REVIEW"
-                        }
-                        """)
-        ).andExpect(status().isOk());
-    }
-
-    @Test
     void legalUser_shouldNotDeleteContract() throws Exception {
 
         long contractId = createContractAsLegal();
@@ -481,33 +530,43 @@ class SecurityAuthorizationIntegrationTest {
     void managementUser_shouldNotApproveReview() throws Exception {
 
         long contractId = createContractInReviewAsLegal();
+        long approvalId = getLegalApprovalId(contractId);
 
         mockMvc.perform(
-                        post("/contracts/" + contractId + "/review/approve")
+                        post("/approvals/" + approvalId + "/approve")
                                 .with(httpBasic("management", "password"))
+                                .contentType("application/json")
+                                .content("""
+                            {
+                              "comment": "Attempted approval"
+                            }
+                            """)
                 )
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void adminUser_shouldCreateContract() throws Exception {
+
+        String contractNumber = "SEC-ADMIN-" + System.nanoTime();
+
         mockMvc.perform(
                         post("/contracts")
                                 .with(httpBasic("admin", "password"))
                                 .contentType("application/json")
                                 .content("""
-                    {
-                        "title": "Admin Test Contract",
-                        "contractNumber": "SEC-ADMIN-001",
-                        "counterparty": "Test Company",
-                        "contractType": "NDA",
-                        "startDate": "2026-08-20",
-                        "endDate": "2027-08-20",
-                        "governingLaw": "German Law",
-                        "contractValue": 10000,
-                        "autoRenewal": false
-                    }
-                    """)
+                            {
+                                "title": "Admin Test Contract",
+                                "contractNumber": "%s",
+                                "counterparty": "Test Company",
+                                "contractType": "NDA",
+                                "startDate": "2026-08-20",
+                                "endDate": "2027-08-20",
+                                "governingLaw": "German Law",
+                                "contractValue": 10000,
+                                "autoRenewal": false
+                            }
+                            """.formatted(contractNumber))
                 )
                 .andExpect(status().isCreated());
     }

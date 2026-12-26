@@ -30,7 +30,11 @@ class ContractServiceMethodSecurityTest {
     void userWithoutContractUpdateAuthority_shouldNotUpdateContract() {
 
         assertThatThrownBy(() ->
-                contractService.update(999L, null)
+                contractService.update(
+                        999L,
+                        null,
+                        "Test update without authority"
+                )
         ).isInstanceOf(AccessDeniedException.class);
     }
 

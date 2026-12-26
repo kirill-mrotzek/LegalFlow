@@ -5,5 +5,6 @@ public enum ReviewStatus {
     PENDING,
     IN_REVIEW,
     APPROVED,
-    REJECTED
+    REJECTED,
+    CANCELLED
 }

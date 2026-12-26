@@ -5,5 +5,6 @@ public enum SecurityRole {
     LEGAL,
     FINANCE,
     MANAGEMENT,
-    ADMIN
+    ADMIN,
+    POWER_AUTOMATE
 }

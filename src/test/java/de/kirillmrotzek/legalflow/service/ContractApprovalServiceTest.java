@@ -1,21 +1,37 @@
 package de.kirillmrotzek.legalflow.service;
 
+import de.kirillmrotzek.legalflow.enums.ApprovalHistoryAction;
 import de.kirillmrotzek.legalflow.enums.ApprovalRole;
 import de.kirillmrotzek.legalflow.enums.ApprovalStatus;
+import de.kirillmrotzek.legalflow.enums.IdentityProvider;
+import de.kirillmrotzek.legalflow.enums.ReviewStatus;
+import de.kirillmrotzek.legalflow.lifecycle.ReviewStatusTransitionValidator;
+import de.kirillmrotzek.legalflow.model.ApprovalHistory;
+import de.kirillmrotzek.legalflow.model.ApprovalRecipient;
 import de.kirillmrotzek.legalflow.model.Contract;
 import de.kirillmrotzek.legalflow.model.ContractApproval;
+import de.kirillmrotzek.legalflow.repository.ApprovalAssignmentRepository;
+import de.kirillmrotzek.legalflow.repository.ApprovalHistoryRepository;
+import de.kirillmrotzek.legalflow.repository.ApprovalRecipientRepository;
 import de.kirillmrotzek.legalflow.repository.ContractApprovalRepository;
 import de.kirillmrotzek.legalflow.repository.ContractRepository;
+import de.kirillmrotzek.legalflow.security.CurrentUserProvider;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.AccessDeniedException;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -23,6 +39,18 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ContractApprovalServiceTest {
+
+    private static final Long APPROVAL_ID = 10L;
+    private static final Long CONTRACT_ID = 1L;
+    private static final String USERNAME = "kirill";
+
+    private static final CurrentUserProvider.CurrentUser CURRENT_USER =
+            new CurrentUserProvider.CurrentUser(
+                    USERNAME,
+                    IdentityProvider.LOCAL,
+                    USERNAME,
+                    null
+            );
 
     @Mock
     private ContractApprovalRepository contractApprovalRepository;
@@ -33,160 +61,267 @@ class ContractApprovalServiceTest {
     @Mock
     private ApprovalStatusTransitionValidator transitionValidator;
 
+    @Mock
+    private ReviewStatusTransitionValidator reviewStatusTransitionValidator;
+
+    @Mock
+    private ApprovalAssignmentRepository approvalAssignmentRepository;
+
+    @Mock
+    private ApprovalRecipientRepository approvalRecipientRepository;
+
+    @Mock
+    private ApprovalHistoryRepository approvalHistoryRepository;
+
+    @Mock
+    private CurrentUserProvider currentUserProvider;
+
+    @Mock
+    private AuditService auditService;
+
     @InjectMocks
     private ContractApprovalService contractApprovalService;
 
-    @Test
-    void createApproval_shouldCreatePendingApproval() {
-
-        Contract contract = new Contract();
-        contract.setId(1L);
-
-        when(contractRepository.findById(1L))
-                .thenReturn(Optional.of(contract));
-
-        ContractApproval savedApproval = new ContractApproval();
-        savedApproval.setContract(contract);
-        savedApproval.setApprovalRole(ApprovalRole.LEGAL);
-        savedApproval.setStatus(ApprovalStatus.PENDING);
-
-        when(contractApprovalRepository.save(any(ContractApproval.class)))
-                .thenReturn(savedApproval);
-
-        ContractApproval result =
-                contractApprovalService.createApproval(
-                        1L,
-                        ApprovalRole.LEGAL
-                );
-
-        assertThat(result.getContract()).isSameAs(contract);
-        assertThat(result.getApprovalRole())
-                .isEqualTo(ApprovalRole.LEGAL);
-        assertThat(result.getStatus())
-                .isEqualTo(ApprovalStatus.PENDING);
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
-    void approve_shouldApprovePendingApproval() {
+    void accept_shouldAcceptPendingApproval() {
 
-        Contract contract = new Contract();
-        contract.setId(1L);
+        ContractApproval approval = createApproval(
+                ApprovalStatus.PENDING
+        );
 
-        ContractApproval approval = new ContractApproval();
-        approval.setId(10L);
-        approval.setContract(contract);
-        approval.setApprovalRole(ApprovalRole.LEGAL);
-        approval.setStatus(ApprovalStatus.PENDING);
+        authenticate("APPROVAL_ACCEPT");
+        mockCurrentUser();
+        mockRecipient(approval);
+        mockActiveAssignment();
 
-        when(contractApprovalRepository.findById(10L))
+        when(contractApprovalRepository.findByIdWithLock(APPROVAL_ID))
                 .thenReturn(Optional.of(approval));
 
         when(transitionValidator.isAllowed(
                 ApprovalStatus.PENDING,
+                ApprovalStatus.ACCEPTED
+        )).thenReturn(true);
+
+        ContractApproval result =
+                contractApprovalService.accept(APPROVAL_ID);
+
+        assertThat(result.getStatus())
+                .isEqualTo(ApprovalStatus.ACCEPTED);
+
+        assertThat(result.getAcceptedBy())
+                .isEqualTo(USERNAME);
+
+        assertThat(result.getAcceptedAt())
+                .isNotNull();
+
+        verify(approvalHistoryRepository)
+                .save(any(ApprovalHistory.class));
+    }
+
+    @Test
+    void approve_shouldApproveAcceptedApproval() {
+
+        ContractApproval approval = createApproval(
+                ApprovalStatus.ACCEPTED
+        );
+        approval.setAcceptedBy(USERNAME);
+
+        authenticate("REVIEW_APPROVE");
+        mockCurrentUser();
+        mockRecipient(approval);
+        mockActiveAssignment();
+
+        when(contractApprovalRepository.findByIdWithLock(APPROVAL_ID))
+                .thenReturn(Optional.of(approval));
+
+        when(transitionValidator.isAllowed(
+                ApprovalStatus.ACCEPTED,
                 ApprovalStatus.APPROVED
         )).thenReturn(true);
 
-        when(contractApprovalRepository.save(approval))
-                .thenReturn(approval);
+        when(reviewStatusTransitionValidator.isAllowed(
+                ReviewStatus.IN_REVIEW,
+                ReviewStatus.APPROVED
+        )).thenReturn(true);
 
         ContractApproval result =
                 contractApprovalService.approve(
-                        10L,
-                        "kirill"
+                        APPROVAL_ID,
+                        "Approved in unit test"
                 );
 
         assertThat(result.getStatus())
                 .isEqualTo(ApprovalStatus.APPROVED);
 
         assertThat(result.getDecidedBy())
-                .isEqualTo("kirill");
+                .isEqualTo(USERNAME);
 
         assertThat(result.getDecidedAt())
                 .isNotNull();
+
+        assertThat(result.getDecisionComment())
+                .isEqualTo("Approved in unit test");
+
+        assertThat(approval.getContract().getReviewStatus())
+                .isEqualTo(ReviewStatus.APPROVED);
+
+        verify(contractRepository).save(approval.getContract());
+        verify(approvalHistoryRepository)
+                .save(any(ApprovalHistory.class));
     }
 
     @Test
-    void reject_shouldRejectPendingApproval() {
+    void reject_shouldRejectAcceptedApproval() {
 
-        Contract contract = new Contract();
-        contract.setId(1L);
+        ContractApproval approval = createApproval(
+                ApprovalStatus.ACCEPTED
+        );
+        approval.setAcceptedBy(USERNAME);
 
-        ContractApproval approval = new ContractApproval();
-        approval.setId(10L);
-        approval.setContract(contract);
-        approval.setApprovalRole(ApprovalRole.LEGAL);
-        approval.setStatus(ApprovalStatus.PENDING);
+        authenticate("REVIEW_REJECT", "REVIEW_APPROVE");
+        mockCurrentUser();
+        mockRecipient(approval);
+        mockActiveAssignment();
 
-        when(contractApprovalRepository.findById(10L))
+        when(contractApprovalRepository.findByIdWithLock(APPROVAL_ID))
                 .thenReturn(Optional.of(approval));
 
+        when(contractApprovalRepository
+                .findByContractIdOrderBySequenceOrderAsc(CONTRACT_ID))
+                .thenReturn(List.of(approval));
+
         when(transitionValidator.isAllowed(
-                ApprovalStatus.PENDING,
+                ApprovalStatus.ACCEPTED,
                 ApprovalStatus.REJECTED
         )).thenReturn(true);
 
-        when(contractApprovalRepository.save(approval))
-                .thenReturn(approval);
+        when(reviewStatusTransitionValidator.isAllowed(
+                ReviewStatus.IN_REVIEW,
+                ReviewStatus.REJECTED
+        )).thenReturn(true);
 
         ContractApproval result =
                 contractApprovalService.reject(
-                        10L,
-                        "kirill"
+                        APPROVAL_ID,
+                        "Rejected in unit test"
                 );
 
         assertThat(result.getStatus())
                 .isEqualTo(ApprovalStatus.REJECTED);
 
         assertThat(result.getDecidedBy())
-                .isEqualTo("kirill");
+                .isEqualTo(USERNAME);
 
         assertThat(result.getDecidedAt())
                 .isNotNull();
+
+        assertThat(result.getDecisionComment())
+                .isEqualTo("Rejected in unit test");
+
+        assertThat(approval.getContract().getReviewStatus())
+                .isEqualTo(ReviewStatus.REJECTED);
+
+        verify(contractRepository).save(approval.getContract());
+        verify(approvalHistoryRepository)
+                .save(any(ApprovalHistory.class));
     }
 
     @Test
-    void reject_shouldRejectApprovedApproval() {
+    void approve_shouldThrowWhenApprovalWasNotAccepted() {
 
-        Contract contract = new Contract();
-        contract.setId(1L);
+        ContractApproval approval = createApproval(
+                ApprovalStatus.PENDING
+        );
 
-        ContractApproval approval = new ContractApproval();
-        approval.setId(10L);
-        approval.setContract(contract);
-        approval.setApprovalRole(ApprovalRole.LEGAL);
-        approval.setStatus(ApprovalStatus.APPROVED);
+        approval.setAcceptedBy(null);
 
-        when(contractApprovalRepository.findById(10L))
+        authenticate("REVIEW_APPROVE");
+        mockCurrentUser();
+
+        when(contractApprovalRepository.findByIdWithLock(APPROVAL_ID))
                 .thenReturn(Optional.of(approval));
 
-        when(transitionValidator.isAllowed(
-                ApprovalStatus.APPROVED,
-                ApprovalStatus.REJECTED
-        )).thenReturn(false);
+        assertThatThrownBy(() ->
+                contractApprovalService.approve(
+                        APPROVAL_ID,
+                        "Approved"
+                )
+        )
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining(
+                        "Only the user who accepted this approval can decide it"
+                );
+
+        verify(contractApprovalRepository, never())
+                .save(any(ContractApproval.class));
+    }
+
+    @Test
+    void accept_shouldThrowWhenApprovalIsNotPending() {
+
+        ContractApproval approval = createApproval(
+                ApprovalStatus.ACCEPTED
+        );
+
+        when(contractApprovalRepository.findByIdWithLock(APPROVAL_ID))
+                .thenReturn(Optional.of(approval));
 
         assertThatThrownBy(() ->
-                contractApprovalService.reject(
-                        10L,
-                        "kirill"
-                )
+                contractApprovalService.accept(APPROVAL_ID)
         )
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(
-                        "Invalid approval status transition"
+                        "Only PENDING approvals can be accepted"
                 );
+
         verify(contractApprovalRepository, never())
                 .save(any(ContractApproval.class));
+    }
 
+    @Test
+    void reject_shouldRequireComment() {
+
+        ContractApproval approval = createApproval(
+                ApprovalStatus.ACCEPTED
+        );
+        approval.setAcceptedBy(USERNAME);
+
+        authenticate("REVIEW_REJECT", "REVIEW_APPROVE");
+        mockCurrentUser();
+        mockRecipient(approval);
+        mockActiveAssignment();
+
+        when(contractApprovalRepository.findByIdWithLock(APPROVAL_ID))
+                .thenReturn(Optional.of(approval));
+
+        assertThatThrownBy(() ->
+                contractApprovalService.reject(
+                        APPROVAL_ID,
+                        "   "
+                )
+        )
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(
+                        "A rejection comment is required"
+                );
+
+        verify(contractApprovalRepository, never())
+                .save(any(ContractApproval.class));
     }
 
     @Test
     void approve_shouldThrowWhenApprovalDoesNotExist() {
 
-        when(contractApprovalRepository.findById(999L))
+        when(contractApprovalRepository.findByIdWithLock(999L))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() ->
-                contractApprovalService.approve(999L, "kirill")
+                contractApprovalService.approve(999L, "Approved")
         )
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Approval not found: 999");
@@ -196,72 +331,93 @@ class ContractApprovalServiceTest {
     }
 
     @Test
-    void reject_shouldThrowWhenApprovalDoesNotExist() {
+    void accept_shouldThrowWhenUserHasNoActiveAssignment() {
 
-        when(contractApprovalRepository.findById(999L))
-                .thenReturn(Optional.empty());
+        ContractApproval approval = createApproval(
+                ApprovalStatus.PENDING
+        );
 
-        assertThatThrownBy(() ->
-                contractApprovalService.reject(999L, "kirill")
-        )
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Approval not found: 999");
+        authenticate("APPROVAL_ACCEPT");
+        mockCurrentUser();
 
-        verify(contractApprovalRepository, never())
-                .save(any(ContractApproval.class));
-    }
-
-    @Test
-    void createApproval_shouldThrowWhenContractDoesNotExist() {
-
-        when(contractRepository.findById(999L))
-                .thenReturn(Optional.empty());
-
-        assertThatThrownBy(() ->
-                contractApprovalService.createApproval(
-                        999L,
-                        ApprovalRole.LEGAL
-                )
-        )
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Contract not found: 999");
-
-        verify(contractApprovalRepository, never())
-                .save(any(ContractApproval.class));
-    }
-
-    @Test
-    void approve_shouldThrowWhenApprovalIsAlreadyApproved() {
-
-        Contract contract = new Contract();
-        contract.setId(1L);
-
-        ContractApproval approval = new ContractApproval();
-        approval.setId(10L);
-        approval.setContract(contract);
-        approval.setApprovalRole(ApprovalRole.LEGAL);
-        approval.setStatus(ApprovalStatus.APPROVED);
-
-        when(contractApprovalRepository.findById(10L))
+        when(contractApprovalRepository.findByIdWithLock(APPROVAL_ID))
                 .thenReturn(Optional.of(approval));
 
-        when(transitionValidator.isAllowed(
-                ApprovalStatus.APPROVED,
-                ApprovalStatus.APPROVED
-        )).thenReturn(false);
+        when(approvalAssignmentRepository
+                .existsByPrincipalIdAndIdentityProviderAndApprovalRoleAndActiveTrue(
+                        USERNAME,
+                        IdentityProvider.LOCAL,
+                        ApprovalRole.LEGAL
+                )).thenReturn(false);
 
         assertThatThrownBy(() ->
-                contractApprovalService.approve(
-                        10L,
-                        "kirill"
-                )
+                contractApprovalService.accept(APPROVAL_ID)
         )
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(AccessDeniedException.class)
                 .hasMessageContaining(
-                        "Invalid approval status transition"
+                        "User is not actively assigned to role"
                 );
 
         verify(contractApprovalRepository, never())
                 .save(any(ContractApproval.class));
+    }
+
+    private ContractApproval createApproval(ApprovalStatus status) {
+
+        Contract contract = new Contract();
+        contract.setId(CONTRACT_ID);
+        contract.setReviewStatus(ReviewStatus.IN_REVIEW);
+
+        ContractApproval approval = new ContractApproval();
+        approval.setId(APPROVAL_ID);
+        approval.setContract(contract);
+        approval.setApprovalRole(ApprovalRole.LEGAL);
+        approval.setStatus(status);
+        approval.setSequenceOrder(1);
+
+        return approval;
+    }
+
+    private void mockCurrentUser() {
+        when(currentUserProvider.getCurrentUser())
+                .thenReturn(CURRENT_USER);
+    }
+
+    private void mockActiveAssignment() {
+        when(approvalAssignmentRepository
+                .existsByPrincipalIdAndIdentityProviderAndApprovalRoleAndActiveTrue(
+                        USERNAME,
+                        IdentityProvider.LOCAL,
+                        ApprovalRole.LEGAL
+                )).thenReturn(true);
+    }
+
+    private void mockRecipient(ContractApproval approval) {
+
+        ApprovalRecipient recipient = new ApprovalRecipient();
+        recipient.setApproval(approval);
+        recipient.setPrincipalId(USERNAME);
+        recipient.setIdentityProvider(IdentityProvider.LOCAL);
+        recipient.setUsername(USERNAME);
+
+        when(approvalRecipientRepository.findByApprovalId(APPROVAL_ID))
+                .thenReturn(List.of(recipient));
+    }
+
+    private void authenticate(String... authorities) {
+
+        var grantedAuthorities = java.util.Arrays.stream(authorities)
+                .map(SimpleGrantedAuthority::new)
+                .toList();
+
+        var authentication =
+                new UsernamePasswordAuthenticationToken(
+                        USERNAME,
+                        "password",
+                        grantedAuthorities
+                );
+
+        SecurityContextHolder.getContext()
+                .setAuthentication(authentication);
     }
 }
