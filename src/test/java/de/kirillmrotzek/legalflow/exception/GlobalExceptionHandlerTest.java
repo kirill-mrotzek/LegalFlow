@@ -215,4 +215,24 @@ class GlobalExceptionHandlerTest {
         assertEquals(400, response.getBody().getStatus());
         assertEquals("Value must be positive", response.getBody().getMessage());
     }
+
+    @Test
+    void handleApprovalStateConflict_shouldReturn409() {
+
+        ApprovalStateConflictException exception =
+                new ApprovalStateConflictException(
+                        "Approval has already been processed"
+                );
+
+        ResponseEntity<ErrorResponse> response =
+                handler.handleApprovalStateConflict(exception);
+
+        assertEquals(409, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(409, response.getBody().getStatus());
+        assertEquals(
+                "Approval has already been processed",
+                response.getBody().getMessage()
+        );
+    }
 }

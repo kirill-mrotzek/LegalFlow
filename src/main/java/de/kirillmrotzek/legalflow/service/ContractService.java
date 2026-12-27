@@ -37,6 +37,7 @@ public class ContractService {
     private final ContractRenewalHistoryService contractRenewalHistoryService;
     private final CurrentUserProvider currentUserProvider;
 
+    @Transactional
     @PreAuthorize("hasAuthority('CONTRACT_CREATE')")
     public Contract save(Contract contract) {
 

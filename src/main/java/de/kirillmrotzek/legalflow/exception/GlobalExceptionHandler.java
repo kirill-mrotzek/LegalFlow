@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.access.AccessDeniedException;
+import de.kirillmrotzek.legalflow.exception.ApprovalStateConflictException;
 
 import java.util.List;
 
@@ -168,6 +169,20 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponse(
                         HttpStatus.BAD_REQUEST.value(),
+                        ex.getMessage()
+                ));
+    }
+
+    @ExceptionHandler(ApprovalStateConflictException.class)
+    public ResponseEntity<ErrorResponse> handleApprovalStateConflict(
+            ApprovalStateConflictException ex) {
+
+        LOG.warn("Approval state conflict: {}", ex.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(
+                        HttpStatus.CONFLICT.value(),
                         ex.getMessage()
                 ));
     }

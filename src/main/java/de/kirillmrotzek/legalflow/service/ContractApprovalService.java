@@ -17,6 +17,7 @@ import de.kirillmrotzek.legalflow.repository.ApprovalRecipientRepository;
 import de.kirillmrotzek.legalflow.repository.ContractApprovalRepository;
 import de.kirillmrotzek.legalflow.repository.ContractRepository;
 import de.kirillmrotzek.legalflow.security.CurrentUserProvider;
+import de.kirillmrotzek.legalflow.exception.ApprovalStateConflictException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.access.AccessDeniedException;
@@ -49,7 +50,7 @@ public class ContractApprovalService {
         ContractApproval approval = findByIdWithLock(approvalId);
 
         if (approval.getStatus() != ApprovalStatus.PENDING) {
-            throw new IllegalStateException(
+            throw new ApprovalStateConflictException(
                     "Only PENDING approvals can be accepted"
             );
         }
@@ -104,7 +105,7 @@ public class ContractApprovalService {
         validateDecisionAccess(approval, currentUser);
 
         if (approval.getStatus() != ApprovalStatus.ACCEPTED) {
-            throw new IllegalStateException(
+            throw new ApprovalStateConflictException(
                     "Only ACCEPTED approvals can be approved"
             );
         }
@@ -158,7 +159,7 @@ public class ContractApprovalService {
         validateDecisionAccess(approval, currentUser);
 
         if (approval.getStatus() != ApprovalStatus.ACCEPTED) {
-            throw new IllegalStateException(
+            throw new ApprovalStateConflictException(
                     "Only ACCEPTED approvals can be rejected"
             );
         }
@@ -500,6 +501,19 @@ public class ContractApprovalService {
     }
 
     private ContractApproval findByIdWithLock(Long approvalId) {
+
+        Long contractId = contractApprovalRepository
+                .findContractIdByApprovalId(approvalId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Approval not found: " + approvalId
+                        ));
+
+        contractRepository.findByIdWithLock(contractId)
+                .orElseThrow(() ->
+                        new IllegalStateException(
+                                "Contract not found for approval: " + approvalId
+                        ));
 
         return contractApprovalRepository.findByIdWithLock(approvalId)
                 .orElseThrow(() ->

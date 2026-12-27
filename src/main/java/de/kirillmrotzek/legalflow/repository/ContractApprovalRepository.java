@@ -22,6 +22,15 @@ public interface ContractApprovalRepository
             Integer sequenceOrder
     );
 
+    @Query("""
+            SELECT approval.contract.id
+            FROM ContractApproval approval
+            WHERE approval.id = :approvalId
+            """)
+    Optional<Long> findContractIdByApprovalId(
+            @Param("approvalId") Long approvalId
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT approval
@@ -32,4 +41,3 @@ public interface ContractApprovalRepository
             @Param("approvalId") Long approvalId
     );
 }
-
