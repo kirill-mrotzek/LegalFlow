@@ -62,7 +62,7 @@ public class ContractLifecycleService {
             ContractStatus targetStatus
     ) {
 
-        Contract contract = contractRepository.findById(contractId)
+        Contract contract = contractRepository.findByIdWithLock(contractId)
                 .orElseThrow(() ->
                         new ContractNotFoundException(contractId)
                 );

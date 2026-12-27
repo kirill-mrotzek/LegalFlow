@@ -54,7 +54,7 @@ class ContractLifecycleServiceTest {
         contract.setId(1L);
         contract.setContractStatus(ContractStatus.DRAFT);
 
-        when(contractRepository.findById(1L))
+        when(contractRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(contract));
 
         when(transitionValidator.isAllowed(
@@ -82,6 +82,9 @@ class ContractLifecycleServiceTest {
                 "Contract",
                 1L
         );
+
+        verify(contractRepository).findByIdWithLock(1L);
+        verify(contractRepository).save(contract);
     }
 
     @Test
@@ -90,7 +93,7 @@ class ContractLifecycleServiceTest {
         Contract contract = new Contract();
         contract.setContractStatus(ContractStatus.DRAFT);
 
-        when(contractRepository.findById(1L))
+        when(contractRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(contract));
 
         when(transitionValidator.isAllowed(
@@ -112,12 +115,14 @@ class ContractLifecycleServiceTest {
                 anyString(),
                 anyLong()
         );
+
+        verify(contractRepository, never()).save(any(Contract.class));
     }
 
     @Test
     void shouldThrowExceptionWhenContractDoesNotExist() {
 
-        when(contractRepository.findById(1L))
+        when(contractRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -133,6 +138,8 @@ class ContractLifecycleServiceTest {
                 anyString(),
                 anyLong()
         );
+
+        verify(contractRepository, never()).save(any(Contract.class));
     }
 
     @Test
@@ -142,7 +149,7 @@ class ContractLifecycleServiceTest {
         contract.setId(1L);
         contract.setContractStatus(ContractStatus.ACTIVE);
 
-        when(contractRepository.findById(1L))
+        when(contractRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(contract));
 
         when(transitionValidator.isAllowed(
@@ -177,6 +184,9 @@ class ContractLifecycleServiceTest {
                         anyString(),
                         anyLong()
                 );
+
+        verify(contractRepository).findByIdWithLock(1L);
+        verify(contractRepository).save(contract);
     }
 
     @Test
@@ -186,7 +196,7 @@ class ContractLifecycleServiceTest {
         contract.setId(1L);
         contract.setContractStatus(ContractStatus.DRAFT);
 
-        when(contractRepository.findById(1L))
+        when(contractRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(contract));
 
         assertThrows(
@@ -203,5 +213,7 @@ class ContractLifecycleServiceTest {
                         anyString(),
                         anyLong()
                 );
+
+        verify(contractRepository, never()).save(any(Contract.class));
     }
 }

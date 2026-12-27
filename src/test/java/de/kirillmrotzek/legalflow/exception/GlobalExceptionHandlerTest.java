@@ -8,6 +8,8 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 
 import java.util.List;
 
@@ -134,5 +136,83 @@ class GlobalExceptionHandlerTest {
         assertFalse(
                 response.getBody().getMessage().contains("database password leaked")
         );
+    }
+
+    @Test
+    void handleAccessDenied_shouldReturn403() {
+
+        AccessDeniedException exception =
+                new AccessDeniedException("Insufficient permissions");
+
+        ResponseEntity<ErrorResponse> response =
+                handler.handleAccessDenied(exception);
+
+        assertEquals(403, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(403, response.getBody().getStatus());
+        assertEquals("Access denied", response.getBody().getMessage());
+    }
+
+    @Test
+    void handleAuthorizationDenied_shouldReturn403() {
+
+        AuthorizationDeniedException exception =
+                new AuthorizationDeniedException("Authorization denied");
+
+        ResponseEntity<ErrorResponse> response =
+                handler.handleAuthorizationDenied(exception);
+
+        assertEquals(403, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(403, response.getBody().getStatus());
+        assertEquals("Access denied", response.getBody().getMessage());
+    }
+
+    @Test
+    void handleIllegalArgumentException_shouldReturn400() {
+
+        IllegalArgumentException exception =
+                new IllegalArgumentException("Invalid argument");
+
+        ResponseEntity<ErrorResponse> response =
+                handler.handleIllegalArgumentException(exception);
+
+        assertEquals(400, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(400, response.getBody().getStatus());
+        assertEquals("Invalid argument", response.getBody().getMessage());
+    }
+
+    @Test
+    void handleInvalidDateRange_shouldReturn400() {
+
+        InvalidDateRangeException exception =
+                new InvalidDateRangeException("End date must be after start date");
+
+        ResponseEntity<ErrorResponse> response =
+                handler.handleInvalidDateRange(exception);
+
+        assertEquals(400, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(400, response.getBody().getStatus());
+        assertEquals(
+                "End date must be after start date",
+                response.getBody().getMessage()
+        );
+    }
+
+    @Test
+    void handleInvalidValueRange_shouldReturn400() {
+
+        InvalidValueRangeException exception =
+                new InvalidValueRangeException("Value must be positive");
+
+        ResponseEntity<ErrorResponse> response =
+                handler.handleInvalidValueRange(exception);
+
+        assertEquals(400, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(400, response.getBody().getStatus());
+        assertEquals("Value must be positive", response.getBody().getMessage());
     }
 }
