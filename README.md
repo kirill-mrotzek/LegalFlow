@@ -1,10 +1,10 @@
-# LegalFlow
+﻿# LegalFlow
 
 **Contract Lifecycle & Legal Risk Management Platform**
 
 ## Overview
 
-LegalFlow is a backend Legal Tech platform for managing contracts, assessing contractual risks, providing explainable decision support, and managing legal review workflows.
+LegalFlow is a backend Legal Tech platform for managing contracts, assessing contractual risks, providing explainable decision support, and managing legal review and approval workflows.
 
 The project demonstrates how legal and business rules can be translated into deterministic, explainable software logic and integrated into contract-related workflows.
 
@@ -14,13 +14,13 @@ LegalFlow is built with Java and Spring Boot and is designed as a foundation for
 
 Legal departments often need to:
 
-- evaluate contractual risks
-- determine the appropriate level of legal review
-- manage contract lifecycle states
-- control approval workflows
-- document important decisions
-- maintain an audit trail
-- identify upcoming contractual deadlines
+- Evaluate contractual risks
+- Determine the appropriate level of legal review
+- Manage contract lifecycle states
+- Control approval workflows
+- Document important decisions
+- Maintain an audit trail
+- Identify upcoming contractual deadlines
 
 LegalFlow models these processes as explicit business rules, risk factors, decision-support logic, workflow state transitions, and governance mechanisms.
 
@@ -69,10 +69,20 @@ The project demonstrates the practical intersection of:
 ### Review Workflow
 
 - Review lifecycle management
-- Explicit state transitions
+- Explicit review state transitions
 - Start / approve / reject review actions
 - Role-based authorization
 - Review governance
+
+### Approval Workflow
+
+- Sequential approval stages
+- Role-based approval assignments
+- Approval recipients
+- Approval states: WAITING / PENDING / ACCEPTED / APPROVED / REJECTED / CANCELLED
+- Approval history
+- Approval state transition validation
+- Concurrency protection
 
 ### Security & Governance
 
@@ -83,6 +93,7 @@ The project demonstrates the practical intersection of:
 - Fine-grained authorities
 - Audit trail
 - Security-aware business operations
+- Restricted Power Automate integration account
 
 ### API & Engineering
 
@@ -90,6 +101,8 @@ The project demonstrates the practical intersection of:
 - OpenAPI / Swagger documentation
 - Centralized API error handling
 - Bean Validation
+- Transactional processing
+- Pessimistic locking for critical operations
 - Automated testing
 - PostgreSQL persistence
 
@@ -99,38 +112,39 @@ The project demonstrates the practical intersection of:
 
 ```text
                          REST API
-                            │
-                            ▼
-                  ┌───────────────────┐
-                  │   Controllers      │
-                  └─────────┬─────────┘
-                            │
-             ┌──────────────┼──────────────┐
-             ▼              ▼              ▼
-      Contract Management  Risk        Decision Support
-             │           Assessment           │
-             │              │                 │
-             │              ▼                 │
-             │         Risk Engine             │
-             │              │                 │
-             │              ▼                 │
-             │      Risk Assessment            │
-             │              │                 │
-             └──────────────┼─────────────────┘
-                            │
-                            ▼
+                            |
+                            v
+                  +-------------------+
+                  |   Controllers     |
+                  +---------+---------+
+                            |
+             +--------------+--------------+
+             |              |              |
+             v              v              v
+      Contract          Risk          Decision
+     Management       Assessment       Support
+             |              |              |
+             |              v              |
+             |         Risk Engine          |
+             |              |              |
+             +--------------+--------------+
+                            |
+                            v
                   Legal Review Decision
-                            │
-                            ▼
+                            |
+                            v
                     Review Workflow
-                            │
-                            ▼
+                            |
+                            v
+                    Approval Workflow
+                            |
+                            v
                      Human Decision
-                            │
-                            ▼
+                            |
+                            v
                   Audit / History Layer
-                            │
-                            ▼
+                            |
+                            v
                        PostgreSQL
 ```
 
@@ -146,7 +160,9 @@ The application separates several business concerns:
 
 **Review Workflow** — manages legal review state transitions.
 
-**Governance & History** — records important decisions, risk assessments, renewals, and audit events.
+**Approval Workflow** — manages sequential approval stages, assignments, recipients, and approval decisions.
+
+**Governance & History** — records important decisions, risk assessments, renewals, approval history, and audit events.
 
 ---
 
@@ -165,17 +181,17 @@ Current risk factors include:
 
 Each risk factor contains:
 
-- a type-safe `RiskFactorCode`
-- risk points
-- an explanation
-- a reason
+- A type-safe `RiskFactorCode`
+- Risk points
+- An explanation
+- A reason
 
 The resulting assessment contains:
 
-- risk score
-- risk level
-- identifiable risk factors
-- explanations
+- Risk score
+- Risk level
+- Identifiable risk factors
+- Explanations
 
 Risk thresholds and selected rule parameters are externalized through application configuration.
 
@@ -185,10 +201,10 @@ The core legal and business decision logic remains implemented in Java.
 
 ```text
 LOW
- │
- ├──────────────► MEDIUM
- │
- └──────────────► HIGH
+ |
+ +-----------> MEDIUM
+ |
+ +-----------> HIGH
 ```
 
 The risk engine is deterministic and explainable: the system can identify which rules contributed to the resulting risk assessment.
@@ -201,11 +217,11 @@ The decision-support layer transforms risk assessment results into actionable re
 
 It can provide:
 
-- recommended action
-- rationale
-- priority
-- required approval roles
-- next action
+- Recommended action
+- Rationale
+- Priority
+- Required approval roles
+- Next action
 
 The model explicitly distinguishes between:
 
@@ -232,10 +248,10 @@ The system distinguishes between:
 
 The legal review decision is stored together with:
 
-- review type
-- reason
-- decision timestamp
-- decision maker
+- Review type
+- Reason
+- Decision timestamp
+- Decision maker
 
 Historical decisions are preserved separately from the current contract state.
 
@@ -249,13 +265,13 @@ Current review states:
 
 ```text
 PENDING
-   │
-   ▼
+   |
+   v
 IN_REVIEW
-   │
-   ├──────────► APPROVED
-   │
-   └──────────► REJECTED
+   |
+   +-----------> APPROVED
+   |
+   +-----------> REJECTED
 ```
 
 Available review actions include:
@@ -268,11 +284,45 @@ The system validates allowed state transitions.
 
 The project deliberately separates:
 
-- contract lifecycle state
-- legal review state
-- legal review type
+- Contract lifecycle state
+- Legal review state
+- Legal review type
 
 This prevents workflow state from being confused with the contractual lifecycle.
+
+## Approval Workflow
+
+The approval workflow manages role-based approval assignments associated with a legal review.
+
+The current implementation supports:
+
+- Sequential approval stages
+- Approval assignments and recipients
+- Role-based approval authorization
+- Explicit accept, approve, and reject actions
+- Approval history
+- Approval state transition validation
+- Protection against concurrent approval state changes
+
+Approval states:
+
+```text
+WAITING
+   |
+   v
+PENDING
+   |
+   v
+ACCEPTED
+   |
+   +-----------> APPROVED
+   |
+   +-----------> REJECTED
+```
+
+The workflow determines which approval is currently actionable and maintains the history of approval decisions.
+
+Approval operations are validated against the assigned role, recipient, and current approval state.
 
 ---
 
@@ -284,18 +334,18 @@ Current lifecycle states:
 
 ```text
 DRAFT
-  │
-  ▼
+  |
+  v
 SIGNED
-  │
-  ▼
+  |
+  v
 ACTIVE
-  ├──────────► EXPIRED
-  │
-  └──────────► TERMINATED
+  +-----------> EXPIRED
+  |
+  +-----------> TERMINATED
 
-EXPIRED ──────► ARCHIVED
-TERMINATED ───► ARCHIVED
+EXPIRED -----------> ARCHIVED
+TERMINATED --------> ARCHIVED
 ```
 
 Invalid lifecycle transitions are rejected by the application.
@@ -314,12 +364,12 @@ Upcoming deadlines can be queried based on a configurable time window.
 
 The risk dashboard provides an aggregated view including:
 
-- total contracts
-- high-risk contracts
-- medium-risk contracts
-- low-risk contracts
-- pending reviews
-- expiring contracts
+- Total contracts
+- High-risk contracts
+- Medium-risk contracts
+- Low-risk contracts
+- Pending reviews
+- Expiring contracts
 
 The dashboard composes existing business services rather than duplicating their underlying business logic.
 
@@ -334,18 +384,20 @@ Current history components include:
 - Risk Assessment History
 - Legal Review Decision History
 - Contract Renewal History
+- Approval History
 - Audit Trail
 
 The audit trail records important business operations such as:
 
-- contract creation
-- contract updates
-- contract deletion
-- contract renewal
-- review start
-- review approval
-- review rejection
-- lifecycle status changes
+- Contract creation
+- Contract updates
+- Contract deletion
+- Contract renewal
+- Review start
+- Review approval
+- Review rejection
+- Lifecycle status changes
+- Approval-related events
 
 Audit actors are derived from the authenticated security context rather than supplied by the client request.
 
@@ -360,18 +412,20 @@ LegalFlow uses Spring Security for authentication and authorization.
 The current implementation includes:
 
 - HTTP Basic authentication
-- role-based access control
-- method-level authorization
-- fine-grained authorities
-- security-aware service methods
-- security integration tests
+- Role-based access control
+- Method-level authorization
+- Fine-grained authorities
+- Security-aware service methods
+- Security integration tests
 
 The authorization model distinguishes between different business responsibilities, including:
 
 - Legal
 - Finance
 - Management
+- Compliance
 - Admin
+- Power Automate (restricted integration account)
 
 Authorization is expressed through business-specific authorities such as:
 
@@ -387,12 +441,79 @@ REVIEW_APPROVE
 REVIEW_REJECT
 REVIEW_STATUS_CHANGE
 
+APPROVAL_ACCEPT
+
 FINANCIAL_APPROVE
 MANAGEMENT_APPROVE
 COMPLIANCE_REVIEW
 ```
 
 The current authentication implementation is intentionally lightweight and serves as the security foundation for future application-level authentication.
+
+## Power Automate Integration Security
+
+The Power Automate service account uses restricted permissions.
+
+It can access the contract operations required for integration and start review workflows.
+
+Approval decisions remain subject to business-role authorization, active approval assignments, and recipient validation.
+
+---
+
+# Reliability & Transaction Safety
+
+LegalFlow incorporates transaction and concurrency controls for critical business operations.
+
+The current implementation includes:
+
+- Transactional service operations
+- Pessimistic locking for critical approval operations
+- Consistent contract-first locking order
+- Protection against concurrent approval state changes
+- Lifecycle state transition validation
+- Typed approval state conflict exceptions
+- HTTP 409 responses for invalid approval state transitions
+- Centralized exception handling
+
+These mechanisms help preserve data consistency when multiple requests attempt to modify the same contract or approval workflow.
+
+---
+
+# Power Automate Integration
+
+LegalFlow exposes REST API endpoints that can be used by Microsoft Power Automate to orchestrate contract-related workflows.
+
+The integration supports the following operations:
+
+1. Contract creation
+2. Risk assessment retrieval
+3. Decision support retrieval
+4. Starting a legal review workflow
+5. Retrieving approval information
+
+Power Automate communicates with LegalFlow through authenticated HTTP requests.
+
+The integration uses a dedicated service account with restricted permissions.
+
+Approval decisions remain separate from the Power Automate integration account and are performed by authorized users.
+
+### Integration Scope
+
+Implemented application capabilities:
+
+- REST API integration endpoints
+- Restricted service account
+- Contract creation
+- Risk assessment retrieval
+- Decision support retrieval
+- Review workflow initiation
+- Approval workflow retrieval
+
+Microsoft Forms and SharePoint are considered external components of the broader integration architecture. A live Microsoft 365 end-to-end integration is not claimed as completed.
+
+For the architecture overview, see:
+
+[Integration Architecture](docs/architecture/integration-architecture.md)
 
 ---
 
@@ -404,6 +525,7 @@ The current authentication implementation is intentionally lightweight and serve
 - Spring Data JPA
 - Hibernate
 - PostgreSQL
+- Flyway
 - Bean Validation
 - Spring Security
 - Maven
@@ -430,6 +552,9 @@ Main API areas include:
 | Decision Support | `/contracts/{id}/decision-support` |
 | Contract Lifecycle | `/contracts/{id}/status` |
 | Review Workflow | `/contracts/{id}/review/*` |
+| Approval Workflow | `/contracts/{id}/approvals` |
+| Accept Approval | `/approvals/{id}/accept` |
+| Approve Approval | `/approvals/{id}/approve` |
 | Risk Dashboard | `/dashboard/risk` |
 
 OpenAPI documentation is available through Swagger UI when the application is running.
@@ -488,14 +613,33 @@ LegalFlow uses automated tests at several levels:
 - API validation tests
 - Error handling tests
 - State transition tests
+- End-to-end workflow tests through MockMvc
+- PostgreSQL-backed end-to-end testing
+- Approval workflow verification
+- Audit event verification
 
 The current test suite contains:
 
-**314 tests — 0 failures — 0 errors**
+**331 tests — 0 failures — 0 errors**
 
 The integration tests use a dedicated PostgreSQL test database.
 
+The end-to-end workflow test verifies:
+
+1. Contract creation through the REST API
+2. Contract persistence
+3. Risk assessment
+4. Decision support
+5. Review workflow initiation
+6. Approval retrieval
+7. Approval acceptance
+8. Approval decision
+9. Final review status
+10. Audit event recording
+
 The project therefore validates not only business logic in isolation, but also persistence, REST integration, security, workflow transitions, and database interactions.
+
+The E2E test validates the LegalFlow application flow through its HTTP API and PostgreSQL database. It does not represent a live end-to-end test of Microsoft Forms and Power Automate in Microsoft 365.
 
 ---
 
@@ -513,40 +657,45 @@ A typical LegalFlow workflow:
 
 ```text
 Create Contract
-      │
-      ▼
+      |
+      v
 Risk Assessment
-      │
-      ▼
+      |
+      v
 Decision Support
-      │
-      ▼
+      |
+      v
 Legal Review Classification
-      │
-      ├── Standard Review
-      │
-      └── Enhanced Review
-      │
-      ▼
+      |
+      +---- Standard Review
+      |
+      +---- Enhanced Review
+      |
+      v
 Legal Review Workflow
-      │
-      ├── Approve
-      │
-      └── Reject
-      │
-      ▼
+      |
+      v
+Approval Workflow
+      |
+      +---- Accept
+      |
+      +---- Approve
+      |
+      +---- Reject
+      |
+      v
 Contract Lifecycle
-      │
-      ▼
+      |
+      v
 Signed / Active Contract
-      │
-      ├── Renewal
-      │
-      ├── Expiry
-      │
-      └── Termination
-      │
-      ▼
+      |
+      +---- Renewal
+      |
+      +---- Expiry
+      |
+      +---- Termination
+      |
+      v
 Audit & History
 ```
 
@@ -558,7 +707,9 @@ AI-assisted contract analysis is planned as a subsequent development phase.
 
 # Project Status
 
-**Current phase: Production-oriented backend foundation**
+**Current phase: Power Automate Integration — completed**
+
+LegalFlow has progressed from a contract and legal risk management backend to a platform with integrated review and approval workflow capabilities.
 
 Implemented:
 
@@ -579,21 +730,46 @@ Implemented:
 - Risk dashboard
 - Audit trail
 - Decision history
+- Approval assignments and recipients
+- Sequential approval workflow
+- Approval history
 - Role-based access control
 - Method-level authorization
+- Restricted Power Automate service account
+- Power Automate REST API integration
 - PostgreSQL persistence
+- Transaction-safe approval operations
+- Pessimistic locking for critical operations
+- Approval state conflict handling (HTTP 409)
 - Dedicated REST controllers
 - OpenAPI documentation
 - Centralized error handling
 - Automated test coverage
+- End-to-end integration testing
+- Integration architecture documentation
 
 Current test status:
 
-**314 / 314 tests passing**
+**331 / 331 tests passing**
 
 ---
 
 # Roadmap
+
+## Phase IX — Power Automate Integration
+
+**Status: Completed**
+
+- API contract and integration readiness
+- Power Automate API integration
+- Contract creation integration
+- Risk assessment and decision support integration
+- Review workflow integration
+- Approval workflow API operations
+- Error handling and reliability
+- Transaction safety and concurrency protection
+- End-to-end testing
+- Integration architecture documentation
 
 ## Contract Intelligence
 
@@ -621,30 +797,44 @@ The AI layer will be introduced on top of the existing deterministic architectur
 The application follows a layered Spring Boot architecture.
 
 ```text
-src/
-├── main/
-│   ├── java/
-│   │   └── .../
-│   │       ├── controller/
-│   │       ├── dto/
-│   │       ├── model/
-│   │       ├── mapper/
-│   │       ├── repository/
-│   │       ├── risk/
-│   │       ├── service/
-│   │       ├── security/
-│   │       ├── lifecycle/
-│   │       └── specification/
-│   │
-│   └── resources/
-│       └── application.properties
+LegalFlow/
+├── docs/
+│   └── architecture/
+│       └── integration-architecture.md
 │
-└── test/
-    ├── java/
-    │   └── .../
-    │
-    └── resources/
-        └── application.properties
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── .../
+│   │   │       ├── audit/
+│   │   │       ├── config/
+│   │   │       ├── controller/
+│   │   │       ├── decision/
+│   │   │       ├── dto/
+│   │   │       ├── enums/
+│   │   │       ├── exception/
+│   │   │       ├── lifecycle/
+│   │   │       ├── mapper/
+│   │   │       ├── model/
+│   │   │       ├── reference/
+│   │   │       ├── repository/
+│   │   │       ├── risk/
+│   │   │       ├── security/
+│   │   │       ├── service/
+│   │   │       └── specification/
+│   │   │
+│   │   └── resources/
+│   │       ├── application.properties
+│   │       └── db/
+│   │           └── migration/
+│   │
+│   └── test/
+│       ├── java/
+│       │   └── .../
+│       └── resources/
+│           └── application.properties
+│
+└── README.md
 ```
 
 The controller layer is separated by business responsibility:
@@ -672,6 +862,8 @@ LegalFlow is built around several design principles:
 - Validation at API and business levels
 - Role-based authorization
 - Security-aware business operations
+- Transaction safety
+- Concurrency protection
 - Auditability and historical traceability
 - Centralized error handling
 - Automated testing
@@ -691,29 +883,29 @@ The intended direction includes:
 
 ```text
 Contract Document
-      │
-      ▼
+      |
+      v
 Text Extraction
-      │
-      ▼
+      |
+      v
 Chunking
-      │
-      ▼
+      |
+      v
 Embeddings
-      │
-      ▼
+      |
+      v
 Vector Database
-      │
-      ▼
+      |
+      v
 Retrieval
-      │
-      ▼
+      |
+      v
 RAG / LLM
-      │
-      ▼
+      |
+      v
 AI-Assisted Analysis
-      │
-      ▼
+      |
+      v
 Legal Risk & Decision Support
 ```
 
